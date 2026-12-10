@@ -1,0 +1,1643 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  Cloud,
+  Database,
+  Download,
+  ExternalLink,
+  Globe,
+  KeyRound,
+  LogIn,
+  LogOut,
+  Mail,
+  Newspaper,
+  PenSquare,
+  Pin,
+  Plus,
+  RefreshCw,
+  Save,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import { CHARACTERS } from '../data/characters';
+import { KIBOS } from '../data/kibos';
+import {
+  CURATED_NEWS_POSTS,
+  DEFAULT_SITE_CONTENT,
+  NEWS_CATEGORIES,
+  sortNewsPosts,
+  validateNewsDraft,
+  validateSiteContentDraft,
+} from '../data/newsSeed';
+import {
+  type AdminUser,
+  BOOTSTRAPPED_ADMIN_EMAIL,
+  deleteNewsPostFromCloud,
+  isSupabaseConfigured,
+  saveMediaAssetUrlToCloud,
+  saveNewsPostToCloud,
+  saveSiteContentToCloud,
+  signInAdminWithEmail,
+  signInAdminWithGoogle,
+  signOutAdmin,
+  uploadMediaFileToSupabase,
+} from '../lib/supabase';
+import type { MediaStore, NewsCategory, NewsPost, SiteContent } from '../types/promilia';
+import {
+  DEFAULT_BANNERS,
+  normalizeImageUrl,
+  parseGoogleSheetCsv,
+} from '../utils/partyEngine';
+import { ArchivalPortrait, PortalArtwork } from './PromiliaArtwork';
+
+export type AdminStudioTab = 'site' | 'news' | 'media' | 'sync';
+
+interface AdminStudioModalProps {
+  initialTab?: AdminStudioTab;
+  initialEditNewsId?: string | null;
+  authUser: AdminUser | null;
+  isAdmin: boolean;
+  siteContent: SiteContent;
+  newsPosts: NewsPost[];
+  cloudNewsIds: Set<string>;
+  media: MediaStore;
+  onUpdateMediaLocal: React.Dispatch<React.SetStateAction<MediaStore>>;
+  onSiteContentSaved: (next: SiteContent) => void;
+  onNewsPostSaved: (post: NewsPost) => void;
+  onNewsPostDeleted: (postId: string) => void;
+  onForceCloudRefresh: () => void;
+  onClose: () => void;
+  onNotify: (msg: string, type?: 'info' | 'success' | 'error' | 'warn') => void;
+}
+
+interface NewsFormState {
+  id: string;
+  isExistingCloud: boolean;
+  title: string;
+  category: NewsCategory;
+  publishedDate: string;
+  sourceName: string;
+  sourceUrl: string;
+  summary: string;
+  body: string;
+  tagsText: string;
+  pinned: boolean;
+  published: boolean;
+}
+
+function createEmptyNewsForm(): NewsFormState {
+  return {
+    id: `news_${Date.now()}`,
+    isExistingCloud: false,
+    title: '',
+    category: '공식 공지',
+    publishedDate: new Date().toISOString().slice(0, 10),
+    sourceName: '넥슨 공식 공지',
+    sourceUrl: '',
+    summary: '',
+    body: '',
+    tagsText: '',
+    pinned: false,
+    published: true,
+  };
+}
+
+function postToForm(post: NewsPost, isExistingCloud: boolean): NewsFormState {
+  return {
+    id: post.id,
+    isExistingCloud,
+    title: post.title,
+    category: post.category,
+    publishedDate: post.publishedDate,
+    sourceName: post.sourceName,
+    sourceUrl: post.sourceUrl || '',
+    summary: post.summary,
+    body: post.body,
+    tagsText: (post.tags || []).join(', '),
+    pinned: post.pinned,
+    published: post.published,
+  };
+}
+
+export function AdminStudioModal({
+  initialTab = 'site',
+  initialEditNewsId = null,
+  authUser,
+  isAdmin,
+  siteContent,
+  newsPosts,
+  cloudNewsIds,
+  media,
+  onUpdateMediaLocal,
+  onSiteContentSaved,
+  onNewsPostSaved,
+  onNewsPostDeleted,
+  onForceCloudRefresh,
+  onClose,
+  onNotify,
+}: AdminStudioModalProps) {
+  const [tab, setTab] = useState<AdminStudioTab>(initialTab);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [loginEmail, setLoginEmail] = useState(BOOTSTRAPPED_ADMIN_EMAIL);
+  const [loginPassword, setLoginPassword] = useState('');
+
+  // Tab 1: Homepage Live CMS draft
+  const [siteDraft, setSiteDraft] = useState<SiteContent>(siteContent);
+  const [savingSite, setSavingSite] = useState(false);
+
+  // Tab 2: News Manager state
+  const [newsForm, setNewsForm] = useState<NewsFormState>(() => {
+    if (initialEditNewsId) {
+      const target = newsPosts.find((p) => p.id === initialEditNewsId);
+      if (target) return postToForm(target, cloudNewsIds.has(target.id));
+    }
+    return createEmptyNewsForm();
+  });
+  const [savingNews, setSavingNews] = useState(false);
+  const [seedingNews, setSeedingNews] = useState(false);
+
+  // Tab 3: Media Studio state
+  const [mediaSubTab, setMediaSubTab] = useState<'banners' | 'illusts'>('banners');
+  const [scope, setScope] = useState<'CHARS' | 'CORE_KIBOS' | 'ALL_KIBOS'>('CHARS');
+  const [search, setSearch] = useState('');
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+
+  // Tab 4: Sheet sync state
+  const [sheetUrl, setSheetUrl] = useState(siteContent.sheetCsvUrl || media.googleSheetCsvUrl || '');
+  const [syncingSheet, setSyncingSheet] = useState(false);
+
+  useEffect(() => {
+    setSiteDraft(siteContent);
+    if (siteContent.sheetCsvUrl) setSheetUrl(siteContent.sheetCsvUrl);
+  }, [siteContent]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const sortedNews = useMemo(() => sortNewsPosts(newsPosts), [newsPosts]);
+
+  const handleEmailSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!loginEmail.trim() || !loginPassword) {
+      onNotify('이메일과 비밀번호를 입력해 주세요.', 'warn');
+      return;
+    }
+    setAuthBusy(true);
+    try {
+      const user = await signInAdminWithEmail(loginEmail, loginPassword);
+      setLoginPassword('');
+      onNotify(`${user.email} 계정으로 로그인되었습니다.`, 'success');
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : '로그인에 실패했습니다.', 'error');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setAuthBusy(true);
+    try {
+      await signInAdminWithGoogle();
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : 'Google 로그인에 실패했거나 비활성화되어 있습니다.',
+        'warn'
+      );
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOutAdmin();
+    onNotify('관리자 로그아웃되었습니다.', 'info');
+  };
+
+  const handleSaveSiteContent = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const err = validateSiteContentDraft(siteDraft);
+    if (err) {
+      onNotify(err, 'warn');
+      return;
+    }
+    setSavingSite(true);
+    try {
+      await saveSiteContentToCloud(siteDraft);
+      onSiteContentSaved(siteDraft);
+      onNotify('홈페이지 변경 사항을 Supabase에 저장해 즉시 반영했습니다.', 'success');
+    } catch (saveErr) {
+      onNotify(
+        saveErr instanceof Error ? saveErr.message : '저장 권한이 없거나 네트워크 오류가 발생했습니다.',
+        'error'
+      );
+    } finally {
+      setSavingSite(false);
+    }
+  };
+
+  const handleSaveNewsPost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const tags = newsForm.tagsText
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const err = validateNewsDraft({
+      title: newsForm.title,
+      summary: newsForm.summary,
+      body: newsForm.body,
+      publishedDate: newsForm.publishedDate,
+      sourceName: newsForm.sourceName,
+      sourceUrl: newsForm.sourceUrl,
+      tags,
+    });
+    if (err) {
+      onNotify(err, 'warn');
+      return;
+    }
+    setSavingNews(true);
+    try {
+      const payload = {
+        id: newsForm.id,
+        title: newsForm.title.trim(),
+        category: newsForm.category,
+        summary: newsForm.summary.trim(),
+        body: newsForm.body.trim(),
+        publishedDate: newsForm.publishedDate.trim(),
+        sourceName: newsForm.sourceName.trim(),
+        sourceUrl: newsForm.sourceUrl.trim(),
+        pinned: newsForm.pinned,
+        published: newsForm.published,
+        tags,
+      };
+      const savedId = await saveNewsPostToCloud(payload);
+      setNewsForm((prev) => ({ ...prev, id: savedId, isExistingCloud: true }));
+      onNewsPostSaved({ ...payload, id: savedId, authorUid: authUser?.id });
+      onNotify('소식을 Supabase에 저장해 최근 소식 페이지에 즉시 반영했습니다.', 'success');
+    } catch (saveErr) {
+      onNotify(
+        saveErr instanceof Error ? saveErr.message : '소식 저장 중 오류가 발생했습니다.',
+        'error'
+      );
+    } finally {
+      setSavingNews(false);
+    }
+  };
+
+  const handleDeleteNewsPost = async (postId: string) => {
+    if (!cloudNewsIds.has(postId)) {
+      onNotify('기본 내장 소식은 DB에 동기화한 뒤 수정·삭제할 수 있습니다.', 'info');
+      return;
+    }
+    try {
+      await deleteNewsPostFromCloud(postId);
+      onNewsPostDeleted(postId);
+      if (newsForm.id === postId) setNewsForm(createEmptyNewsForm());
+      onNotify('해당 소식을 삭제했습니다.', 'warn');
+    } catch (delErr) {
+      onNotify(
+        delErr instanceof Error ? delErr.message : '소식 삭제 중 오류가 발생했습니다.',
+        'error'
+      );
+    }
+  };
+
+  const handleSeedCuratedNews = async () => {
+    setSeedingNews(true);
+    try {
+      let count = 0;
+      for (const item of CURATED_NEWS_POSTS) {
+        if (!cloudNewsIds.has(item.id)) {
+          const savedId = await saveNewsPostToCloud(item);
+          onNewsPostSaved({ ...item, id: savedId, isSeed: false, authorUid: authUser?.id });
+          count++;
+        }
+      }
+      onNotify(
+        count > 0
+          ? `최신 소식 ${count}건을 Supabase DB에 동기화했습니다.`
+          : '이미 모든 기본 최신 소식이 DB에 동기화되어 있습니다.',
+        'success'
+      );
+    } catch (seedErr) {
+      onNotify(
+        seedErr instanceof Error ? seedErr.message : '소식 동기화 중 오류가 발생했습니다.',
+        'error'
+      );
+    } finally {
+      setSeedingNews(false);
+    }
+  };
+
+  const persistBannerAssetUrl = async (
+    idx: number,
+    rawUrl: string,
+    silentSuccess = false
+  ): Promise<boolean> => {
+    const url = normalizeImageUrl(rawUrl);
+    const key = media.banners[idx]?.key || `banner:${idx + 1}`;
+    onUpdateMediaLocal((prev) => ({
+      ...prev,
+      banners: prev.banners.map((b, i) => (i === idx ? { ...b, url } : b)),
+    }));
+    if (isAdmin) {
+      try {
+        await saveMediaAssetUrlToCloud(key, 'banner', url);
+        if (!silentSuccess) {
+          onNotify(`배너 ${idx + 1} 주소가 저장되었습니다.`, 'success');
+        }
+        return true;
+      } catch (err) {
+        onNotify(
+          err instanceof Error ? err.message : '배너 주소 저장에 실패했습니다.',
+          'error'
+        );
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const uploadBannerFile = async (
+    idx: number,
+    file: File,
+    silentSuccess = false
+  ): Promise<boolean> => {
+    const key = media.banners[idx]?.key || `banner:${idx + 1}`;
+    try {
+      const publicUrl = await uploadMediaFileToSupabase(key, 'banner', file);
+      onUpdateMediaLocal((prev) => ({
+        ...prev,
+        banners: prev.banners.map((b, i) => (i === idx ? { ...b, url: publicUrl } : b)),
+      }));
+      if (!silentSuccess) {
+        onNotify(`배너 ${idx + 1}이(가) Supabase 스토리지에 업로드되었습니다.`, 'success');
+      }
+      return true;
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : '배너 업로드에 실패했습니다.', 'error');
+      return false;
+    }
+  };
+
+  const persistIllustAssetUrl = async (
+    key: string,
+    kind: 'char' | 'kibo',
+    rawUrl: string,
+    silentSuccess = false
+  ): Promise<boolean> => {
+    const url = normalizeImageUrl(rawUrl);
+    onUpdateMediaLocal((prev) => {
+      const nextImages = { ...prev.images };
+      if (url) nextImages[key] = url;
+      else delete nextImages[key];
+      return { ...prev, images: nextImages };
+    });
+    if (isAdmin) {
+      try {
+        await saveMediaAssetUrlToCloud(key, kind, url);
+        if (!silentSuccess) {
+          onNotify('일러스트 주소가 저장되었습니다.', 'success');
+        }
+        return true;
+      } catch (err) {
+        onNotify(
+          err instanceof Error ? err.message : '일러스트 주소 저장에 실패했습니다.',
+          'error'
+        );
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const uploadIllustFile = async (
+    key: string,
+    kind: 'char' | 'kibo',
+    file: File,
+    silentSuccess = false
+  ): Promise<boolean> => {
+    try {
+      const publicUrl = await uploadMediaFileToSupabase(key, kind, file);
+      onUpdateMediaLocal((prev) => ({
+        ...prev,
+        images: { ...prev.images, [key]: publicUrl },
+      }));
+      if (!silentSuccess) {
+        onNotify('일러스트가 Supabase 스토리지에 업로드되었습니다.', 'success');
+      }
+      return true;
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : '일러스트 업로드에 실패했습니다.', 'error');
+      return false;
+    }
+  };
+
+  const handleBannerFiles = async (files: FileList | null) => {
+    if (!files || !files.length) return;
+    setUploadingMedia(true);
+    try {
+      let cnt = 0;
+      for (const f of Array.from(files)) {
+        const m = f.name.match(/배경0?([1-5])/i);
+        const idx = m ? Number(m[1]) - 1 : cnt;
+        if (idx >= 0 && idx < 5) {
+          const ok = await uploadBannerFile(idx, f, true);
+          if (!ok) break;
+          cnt++;
+        }
+      }
+      if (cnt > 0) {
+        onNotify(`홈 배너 ${cnt}장이 Supabase 스토리지에 WebP로 업로드되었습니다.`, 'success');
+      }
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleIllustFiles = async (files: FileList | null) => {
+    if (!files || !files.length) return;
+    setUploadingMedia(true);
+    try {
+      let cnt = 0;
+      for (const f of Array.from(files)) {
+        const name = f.name.replace(/\.[a-z0-9]+$/i, '').replace(/\s+/g, '');
+        const c = CHARACTERS.find(
+          (x) => name.includes(x.name.replace(/\s+/g, '')) || name.toLowerCase().includes(x.id)
+        );
+        const k = !c
+          ? KIBOS.find(
+              (x) => name.includes(x.name.replace(/\s+/g, '')) || name.toUpperCase() === x.code
+            )
+          : null;
+        if (c) {
+          const ok = await uploadIllustFile(`char:${c.id}`, 'char', f, true);
+          if (!ok) break;
+          cnt++;
+        } else if (k) {
+          const ok = await uploadIllustFile(`kibo:${k.code}`, 'kibo', f, true);
+          if (!ok) break;
+          cnt++;
+        }
+      }
+      if (cnt > 0) {
+        onNotify(`일러스트 ${cnt}건이 Supabase 스토리지에 WebP로 업로드되었습니다.`, 'success');
+      }
+    } finally {
+      setUploadingMedia(false);
+    }
+  };
+
+  const handleSheetSync = async () => {
+    const url = sheetUrl.trim();
+    if (!url) return;
+    setSyncingSheet(true);
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      const parsed = parseGoogleSheetCsv(text);
+      onUpdateMediaLocal((prev) => ({
+        banners: prev.banners.map((b, i) =>
+          parsed.banners[i] ? { ...b, url: parsed.banners[i] } : b
+        ),
+        images: { ...prev.images, ...parsed.images },
+        googleSheetCsvUrl: url,
+      }));
+      if (isAdmin) {
+        const nextSite: SiteContent = { ...siteDraft, sheetCsvUrl: url };
+        await saveSiteContentToCloud(nextSite);
+        onSiteContentSaved(nextSite);
+      }
+      onNotify(
+        `구글 시트 이미지 ${parsed.count}건을 동기화하고 모든 방문자에게 연결했습니다.`,
+        'success'
+      );
+    } catch (err) {
+      onNotify(
+        err instanceof Error && err.message.includes('저장 실패')
+          ? err.message
+          : '구글 시트 CSV를 불러오지 못했습니다. [웹에 게시 → CSV] 링크인지 확인해 주세요.',
+        'error'
+      );
+    } finally {
+      setSyncingSheet(false);
+    }
+  };
+
+  const handleExportJson = () => {
+    const blob = new Blob([JSON.stringify({ siteContent, media }, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'promilia_archive_backup.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    onNotify('아카이브 설정·미디어 백업 JSON을 다운로드했습니다.', 'success');
+  };
+
+  const handleImportJson = async (file: File | null) => {
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as {
+        media?: Partial<MediaStore>;
+        banners?: MediaStore['banners'];
+        images?: Record<string, string>;
+        googleSheetCsvUrl?: string;
+        siteContent?: Partial<SiteContent>;
+      };
+      const mediaData = parsed.media || parsed;
+      onUpdateMediaLocal({
+        banners:
+          Array.isArray(mediaData.banners) && mediaData.banners.length === 5
+            ? mediaData.banners
+            : media.banners,
+        images:
+          mediaData.images && typeof mediaData.images === 'object'
+            ? mediaData.images
+            : media.images,
+        googleSheetCsvUrl:
+          typeof mediaData.googleSheetCsvUrl === 'string'
+            ? mediaData.googleSheetCsvUrl
+            : media.googleSheetCsvUrl,
+      });
+      if (parsed.siteContent) {
+        setSiteDraft((prev) => ({ ...prev, ...parsed.siteContent }));
+      }
+      onNotify('백업 JSON을 불러왔습니다. 실시간 반영하려면 각 탭에서 저장을 눌러 주세요.', 'success');
+    } catch {
+      onNotify('올바른 JSON 파일이 아닙니다.', 'error');
+    }
+  };
+
+  const illustItems =
+    scope === 'CHARS'
+      ? CHARACTERS.map((c) => ({ type: 'char' as const, key: `char:${c.id}`, item: c }))
+      : KIBOS.filter((k) => (scope === 'CORE_KIBOS' ? k.isCore : true)).map((k) => ({
+          type: 'kibo' as const,
+          key: `kibo:${k.code}`,
+          item: k,
+        }));
+  const q = search.trim().toLowerCase();
+  const filteredIllusts = illustItems
+    .filter((x) => !q || x.item.name.toLowerCase().includes(q) || x.key.toLowerCase().includes(q))
+    .slice(0, 80);
+
+  // Gate: Require verified Supabase Admin Login (or show Netlify/Supabase setup guide if env vars unset)
+  if (!isAdmin) {
+    return (
+      <div
+        className="fixed inset-0 z-50 bg-[#0A162D]/60 backdrop-blur-xs flex items-center justify-center p-4"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
+      >
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-gate-title"
+          className="w-full max-w-md rounded-xl bg-white border border-[#C7D6EA] shadow-2xl overflow-hidden"
+        >
+          <div className="px-5 py-3.5 bg-[#0F1E38] text-white flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#F4D382]" />
+              <h2 id="admin-gate-title" className="text-sm font-extrabold">
+                Supabase 관리자 스튜디오 로그인
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="닫기"
+              className="p-1 text-white/80 hover:text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-5 space-y-4">
+            {!isSupabaseConfigured ? (
+              <div className="space-y-3 text-xs text-[#425573] leading-relaxed">
+                <div className="rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] p-3.5 text-[#1E3A8A] space-y-1.5">
+                  <div className="font-extrabold inline-flex items-center gap-1.5">
+                    <Database className="w-4 h-4 shrink-0" />
+                    Supabase 프로젝트 연결 대기 중
+                  </div>
+                  <p>
+                    코드 전환이 완료되었습니다. Netlify 환경변수에 Supabase 공개 키 2개를 등록하면
+                    무료 DB·이미지 스토리지·관리자 로그인이 즉시 활성화됩니다.
+                  </p>
+                </div>
+                <ol className="list-decimal list-inside space-y-1.5">
+                  <li>
+                    <strong>Supabase</strong> 무료 프로젝트 생성 후 SQL Editor에서{' '}
+                    <span className="font-mono font-bold text-[#0F1E38]">supabase/schema.sql</span>{' '}
+                    실행
+                  </li>
+                  <li>
+                    <strong>Authentication → Users</strong>에서 관리자 계정(
+                    <span className="font-mono">{BOOTSTRAPPED_ADMIN_EMAIL}</span>) 생성
+                  </li>
+                  <li>
+                    <strong>Netlify → Environment variables</strong>에{' '}
+                    <span className="font-mono font-bold text-[#0F1E38]">VITE_SUPABASE_URL</span>,{' '}
+                    <span className="font-mono font-bold text-[#0F1E38]">
+                      VITE_SUPABASE_ANON_KEY
+                    </span>{' '}
+                    등록 후 재배포
+                  </li>
+                </ol>
+                <a
+                  href="https://supabase.com/dashboard"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full h-10 rounded-lg bg-[#0F1E38] hover:bg-[#193058] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                >
+                  Supabase 대시보드 열기
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            ) : authUser ? (
+              <div className="rounded-lg bg-[#FFF7ED] border border-[#FED7AA] p-3.5 text-xs text-[#9A3412] space-y-2">
+                <div>
+                  현재 로그인 계정: <strong>{authUser.email}</strong>
+                </div>
+                <p>
+                  이 계정에는 사이트 관리자 권한이 없습니다. Supabase{' '}
+                  <span className="font-mono">public.admins</span> 테이블에 등록된 계정(
+                  <span className="font-mono">{BOOTSTRAPPED_ADMIN_EMAIL}</span>)으로 다시 로그인해
+                  주세요.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-[#FDBA74] text-[#9A3412] font-bold cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  다른 계정으로 전환
+                </button>
+              </div>
+            ) : (
+              <>
+                <p className="text-xs text-[#425573] leading-relaxed">
+                  Supabase 관리자 계정으로 로그인하면 홈페이지 문구, 공지, 최근 소식, 배너·일러스트를
+                  수정하고 <strong className="text-[#0F1E38]">모든 방문자에게 즉시 반영</strong>할 수
+                  있습니다.
+                </p>
+
+                <form onSubmit={handleEmailSignIn} className="space-y-3">
+                  <label className="block space-y-1">
+                    <span className="text-xs font-bold text-[#0F1E38] inline-flex items-center gap-1">
+                      <Mail className="w-3.5 h-3.5 text-[#154EC2]" />
+                      관리자 이메일
+                    </span>
+                    <input
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      className="w-full h-10 px-3 rounded-lg border border-[#C7D6EA] text-sm text-[#0F1E38]"
+                    />
+                  </label>
+                  <label className="block space-y-1">
+                    <span className="text-xs font-bold text-[#0F1E38] inline-flex items-center gap-1">
+                      <KeyRound className="w-3.5 h-3.5 text-[#154EC2]" />
+                      비밀번호
+                    </span>
+                    <input
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="Supabase Users에 등록한 비밀번호"
+                      className="w-full h-10 px-3 rounded-lg border border-[#C7D6EA] text-sm text-[#0F1E38]"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={authBusy}
+                    className="w-full h-10 rounded-lg bg-[#1D63E8] hover:bg-[#154EC2] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    <LogIn className="w-4 h-4" />
+                    {authBusy ? '로그인 확인 중...' : '이메일로 관리자 로그인'}
+                  </button>
+                </form>
+
+                <div className="pt-2 border-t border-[#E6EEF8]">
+                  <button
+                    type="button"
+                    disabled={authBusy}
+                    onClick={handleGoogleSignIn}
+                    className="w-full h-9 rounded-lg border border-[#C7D6EA] bg-[#F8FBFF] hover:bg-[#EDF4FF] text-[#154EC2] text-xs font-bold cursor-pointer disabled:opacity-60"
+                  >
+                    Google 계정으로 로그인 (Supabase Google Auth 활성 시)
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-[#0A162D]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="admin-studio-title"
+        className="w-full max-w-5xl max-h-[90vh] rounded-xl bg-white border border-[#C7D6EA] shadow-2xl flex flex-col overflow-hidden"
+      >
+        {/* Top Studio Bar */}
+        <div className="px-5 py-3.5 bg-[#0F1E38] text-white flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 font-mono text-[11px] font-semibold text-[#F4D382]">
+              <span>ADMIN CMS STUDIO</span>
+              <span className="inline-flex items-center gap-1 text-[#86EFAC]">
+                <Cloud className="w-3 h-3" /> Supabase DB + Storage CDN 연동됨
+              </span>
+            </div>
+            <h2 id="admin-studio-title" className="text-base font-extrabold mt-0.5 truncate">
+              홈페이지 편집 · 최근 소식 · 미디어 스튜디오
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onForceCloudRefresh}
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#E0EEFF] cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              클라우드 새로고침
+            </button>
+            <span className="hidden md:inline text-xs text-[#C8DAFA]">{authUser?.email}</span>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-xs font-semibold text-white cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              로그아웃
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="관리자 스튜디오 닫기"
+              className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* 4 Studio Tabs */}
+        <div className="px-5 py-2.5 bg-[#F6F9FE] border-b border-[#E3ECF7] flex flex-wrap gap-1.5">
+          {(
+            [
+              ['site', '1. 홈페이지 편집'],
+              ['news', '2. 최근 소식 관리'],
+              ['media', '3. 배너 · 일러스트'],
+              ['sync', '4. Supabase · 시트 · 배포'],
+            ] as const
+          ).map(([k, lbl]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setTab(k)}
+              className={`px-3 py-1.5 rounded-md text-xs font-bold cursor-pointer ${
+                tab === k
+                  ? 'bg-[#0F1E38] text-white'
+                  : 'bg-white border border-[#D6E2F1] text-[#425573] hover:border-[#1D63E8]'
+              }`}
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-5 bg-[#F4F7FC] space-y-4">
+          {/* TAB 1: Live Homepage CMS */}
+          {tab === 'site' && (
+            <form onSubmit={handleSaveSiteContent} className="space-y-4">
+              <div className="rounded-xl bg-white border border-[#D6E2F1] p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E6EEF8]">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-[#0F1E38]">
+                      상단 실시간 공지 바 &amp; 히어로 영역
+                    </h3>
+                    <p className="text-xs text-[#667999] mt-0.5">
+                      저장 버튼을 누르면 새로고침 없이도 접속 중인 모든 유저 화면에 즉시 반영됩니다.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSiteDraft(DEFAULT_SITE_CONTENT)}
+                    className="px-3 py-1.5 rounded-md border border-[#D6E2F1] text-xs font-bold text-[#425573] hover:border-[#1D63E8] cursor-pointer"
+                  >
+                    기본 문구 불러오기
+                  </button>
+                </div>
+
+                {/* Live Notice Bar Settings */}
+                <div className="rounded-lg bg-[#F7FAFF] border border-[#DCE6F5] p-4 space-y-3">
+                  <label className="inline-flex items-center gap-2 text-xs font-extrabold text-[#0F1E38] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={siteDraft.noticeEnabled}
+                      onChange={(e) =>
+                        setSiteDraft((p) => ({ ...p, noticeEnabled: e.target.checked }))
+                      }
+                      className="w-4 h-4 accent-[#1D63E8]"
+                    />
+                    사이트 상단 실시간 공지 바 표시
+                  </label>
+
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-[#546885] mb-1">
+                        말머리 태그
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={30}
+                        value={siteDraft.noticeTag}
+                        onChange={(e) =>
+                          setSiteDraft((p) => ({ ...p, noticeTag: e.target.value }))
+                        }
+                        className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] bg-white text-xs text-[#0F1E38]"
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <label className="block text-[11px] font-bold text-[#546885] mb-1">
+                        공지 내용 (최대 260자)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={260}
+                        value={siteDraft.noticeText}
+                        onChange={(e) =>
+                          setSiteDraft((p) => ({ ...p, noticeText: e.target.value }))
+                        }
+                        className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] bg-white text-xs text-[#0F1E38]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-[#546885] mb-1">
+                        클릭 시 이동 메뉴
+                      </label>
+                      <select
+                        value={siteDraft.noticeLinkTab}
+                        onChange={(e) =>
+                          setSiteDraft((p) => ({
+                            ...p,
+                            noticeLinkTab: e.target.value as SiteContent['noticeLinkTab'],
+                          }))
+                        }
+                        className="w-full h-9 px-2.5 rounded-lg border border-[#C7D6EA] bg-white text-xs text-[#0F1E38]"
+                      >
+                        <option value="news">최근 소식</option>
+                        <option value="eval">파티 측정기</option>
+                        <option value="chars">캐릭터 도감</option>
+                        <option value="dex">키보 도감</option>
+                        <option value="solver">자동 편성</option>
+                        <option value="home">홈</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Hero Text */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-[#324663] mb-1">
+                      영문 상단 슬로건
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={100}
+                      value={siteDraft.heroEyebrow}
+                      onChange={(e) =>
+                        setSiteDraft((p) => ({ ...p, heroEyebrow: e.target.value }))
+                      }
+                      className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] text-sm text-[#0F1E38]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#324663] mb-1">
+                      하단 문의 이메일
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={siteDraft.footerContactEmail}
+                      onChange={(e) =>
+                        setSiteDraft((p) => ({ ...p, footerContactEmail: e.target.value }))
+                      }
+                      className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] text-sm text-[#0F1E38]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#324663] mb-1">
+                    홈 메인 타이틀 (최대 140자)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={140}
+                    value={siteDraft.heroTitle}
+                    onChange={(e) => setSiteDraft((p) => ({ ...p, heroTitle: e.target.value }))}
+                    className="w-full h-10 px-3 rounded-lg border border-[#C7D6EA] text-sm font-bold text-[#0F1E38]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#324663] mb-1">
+                    홈 소개 문구 (최대 400자)
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={400}
+                    value={siteDraft.heroSubtitle}
+                    onChange={(e) =>
+                      setSiteDraft((p) => ({ ...p, heroSubtitle: e.target.value }))
+                    }
+                    className="w-full p-3 rounded-lg border border-[#C7D6EA] text-sm text-[#0F1E38]"
+                  />
+                </div>
+
+                {/* 3 Editorial Meta Cards */}
+                <div className="pt-3 border-t border-[#E6EEF8] grid grid-cols-1 lg:grid-cols-3 gap-3">
+                  {(
+                    [
+                      ['01. 메타 기준 카드', 'metaCard1Title', 'metaCard1Body'],
+                      ['02. 데이터 검증 카드', 'metaCard2Title', 'metaCard2Body'],
+                      ['03. 인자 원칙 카드', 'metaCard3Title', 'metaCard3Body'],
+                    ] as const
+                  ).map(([lbl, titleKey, bodyKey]) => (
+                    <div key={titleKey} className="rounded-lg bg-[#F8FAFE] border border-[#E2EAF6] p-3 space-y-2">
+                      <div className="text-[11px] font-bold text-[#154EC2]">{lbl}</div>
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={siteDraft[titleKey]}
+                        onChange={(e) =>
+                          setSiteDraft((p) => ({ ...p, [titleKey]: e.target.value }))
+                        }
+                        className="w-full h-8 px-2.5 rounded border border-[#C7D6EA] bg-white text-xs font-bold text-[#0F1E38]"
+                      />
+                      <textarea
+                        rows={3}
+                        maxLength={360}
+                        value={siteDraft[bodyKey]}
+                        onChange={(e) =>
+                          setSiteDraft((p) => ({ ...p, [bodyKey]: e.target.value }))
+                        }
+                        className="w-full p-2.5 rounded border border-[#C7D6EA] bg-white text-xs text-[#324663]"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={savingSite}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1D63E8] hover:bg-[#154EC2] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+                  >
+                    <Save className="w-4 h-4" />
+                    {savingSite ? '저장 중...' : '저장하고 모든 유저에게 즉시 반영'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
+
+          {/* TAB 2: Recent News Live CRUD */}
+          {tab === 'news' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              {/* Post List */}
+              <div className="lg:col-span-5 rounded-xl bg-white border border-[#D6E2F1] overflow-hidden flex flex-col max-h-[66vh]">
+                <div className="p-3.5 bg-[#F8FBFF] border-b border-[#E3ECF7] flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#0F1E38]">
+                    <Newspaper className="w-4 h-4 text-[#154EC2]" />
+                    등록 소식 ({sortedNews.length})
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={seedingNews}
+                      onClick={handleSeedCuratedNews}
+                      className="px-2.5 py-1 rounded bg-[#EDF4FF] hover:bg-[#DCE9FF] text-[#154EC2] text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                    >
+                      {seedingNews ? '동기화 중...' : '기본 소식 DB 동기화'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewsForm(createEmptyNewsForm())}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0F1E38] text-white text-[11px] font-bold cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />새 글
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto divide-y divide-[#EEF3FA]">
+                  {sortedNews.map((post) => {
+                    const isSelected = newsForm.id === post.id;
+                    const inCloud = cloudNewsIds.has(post.id);
+                    return (
+                      <div
+                        key={post.id}
+                        className={`p-3 flex items-start justify-between gap-2 ${
+                          isSelected ? 'bg-[#EDF4FF]' : 'hover:bg-[#F8FAFE]'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setNewsForm(postToForm(post, inCloud))}
+                          className="text-left flex-1 min-w-0 space-y-1 cursor-pointer"
+                        >
+                          <div className="flex items-center gap-1.5 text-[11px] font-bold">
+                            {post.pinned && <Pin className="w-3 h-3 text-[#8C6416]" />}
+                            <span className="text-[#154EC2]">{post.category}</span>
+                            <span className="font-mono text-[#667999]">{post.publishedDate}</span>
+                            {!post.published && (
+                              <span className="text-[#92400E] bg-[#FEF3C7] px-1 rounded">초안</span>
+                            )}
+                            {inCloud && <CheckCircle2 className="w-3 h-3 text-[#0F6E56]" />}
+                          </div>
+                          <div className="text-xs font-extrabold text-[#0F1E38] line-clamp-2">
+                            {post.title}
+                          </div>
+                        </button>
+                        {inCloud && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteNewsPost(post.id)}
+                            aria-label={`${post.title} 삭제`}
+                            className="p-1.5 rounded text-[#B91C1C] hover:bg-[#FEE2E2] cursor-pointer shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Post Editor Form */}
+              <form
+                onSubmit={handleSaveNewsPost}
+                className="lg:col-span-7 rounded-xl bg-white border border-[#D6E2F1] p-5 space-y-3"
+              >
+                <div className="flex items-center justify-between pb-2 border-b border-[#E6EEF8]">
+                  <h3 className="text-sm font-extrabold text-[#0F1E38] inline-flex items-center gap-1.5">
+                    <PenSquare className="w-4 h-4 text-[#154EC2]" />
+                    {newsForm.isExistingCloud ? '등록 소식 수정' : '새 소식 작성 / 게시'}
+                  </h3>
+                  <span className="font-mono text-[11px] text-[#667999]">{newsForm.id}</span>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#324663] mb-1">제목</label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={140}
+                    value={newsForm.title}
+                    onChange={(e) => setNewsForm((p) => ({ ...p, title: e.target.value }))}
+                    placeholder="예: 12월 17일 5★ 미나모토 치요 업데이트 및 패치노트 정리"
+                    className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] text-sm font-bold text-[#0F1E38]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="block text-xs font-bold text-[#324663] mb-1">분류</label>
+                    <select
+                      value={newsForm.category}
+                      onChange={(e) =>
+                        setNewsForm((p) => ({ ...p, category: e.target.value as NewsCategory }))
+                      }
+                      className="w-full h-9 px-2.5 rounded-lg border border-[#C7D6EA] text-xs font-bold text-[#0F1E38]"
+                    >
+                      {NEWS_CATEGORIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#324663] mb-1">
+                      날짜 (YYYY-MM-DD)
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={10}
+                      value={newsForm.publishedDate}
+                      onChange={(e) =>
+                        setNewsForm((p) => ({ ...p, publishedDate: e.target.value }))
+                      }
+                      placeholder="2026-12-08"
+                      className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] font-mono text-xs text-[#0F1E38]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#324663] mb-1">출처 이름</label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={80}
+                      value={newsForm.sourceName}
+                      onChange={(e) => setNewsForm((p) => ({ ...p, sourceName: e.target.value }))}
+                      placeholder="넥슨 공식 공지"
+                      className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] text-xs text-[#0F1E38]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-xs font-bold text-[#324663] mb-1">
+                      출처 링크 (선택, https://...)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={500}
+                      value={newsForm.sourceUrl}
+                      onChange={(e) => setNewsForm((p) => ({ ...p, sourceUrl: e.target.value }))}
+                      placeholder="https://www.nexon.com"
+                      className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] text-xs text-[#0F1E38]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#324663] mb-1">
+                      태그 (쉼표 구분, 최대 6개)
+                    </label>
+                    <input
+                      type="text"
+                      value={newsForm.tagsText}
+                      onChange={(e) => setNewsForm((p) => ({ ...p, tagsText: e.target.value }))}
+                      placeholder="패치노트, 도산소옥, 편의성"
+                      className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] text-xs text-[#0F1E38]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#324663] mb-1">
+                    한눈에 보는 요약 (목록 카드 표시)
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
+                    maxLength={320}
+                    value={newsForm.summary}
+                    onChange={(e) => setNewsForm((p) => ({ ...p, summary: e.target.value }))}
+                    placeholder="핵심 내용을 1~2문장으로 요약해 주세요."
+                    className="w-full p-2.5 rounded-lg border border-[#C7D6EA] text-xs text-[#0F1E38]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#324663] mb-1">
+                    상세 본문 (줄바꿈 유지)
+                  </label>
+                  <textarea
+                    rows={7}
+                    required
+                    maxLength={4000}
+                    value={newsForm.body}
+                    onChange={(e) => setNewsForm((p) => ({ ...p, body: e.target.value }))}
+                    placeholder="패치 상세 내역, 이벤트 일정, 추천 조합 참고 포인트를 작성해 주세요."
+                    className="w-full p-3 rounded-lg border border-[#C7D6EA] text-xs leading-relaxed text-[#0F1E38]"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E6EEF8]">
+                  <div className="flex items-center gap-4 text-xs font-bold text-[#324663]">
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newsForm.pinned}
+                        onChange={(e) => setNewsForm((p) => ({ ...p, pinned: e.target.checked }))}
+                        className="w-4 h-4 accent-[#B6882C]"
+                      />
+                      상단 주요 고정
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={newsForm.published}
+                        onChange={(e) =>
+                          setNewsForm((p) => ({ ...p, published: e.target.checked }))
+                        }
+                        className="w-4 h-4 accent-[#1D63E8]"
+                      />
+                      전체 공개 게시
+                    </label>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={savingNews}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1D63E8] hover:bg-[#154EC2] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    {savingNews ? '저장 중...' : '소식 저장 및 즉시 게시'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* TAB 3: Shared Banners & Illustrations */}
+          {tab === 'media' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setMediaSubTab('banners')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-bold cursor-pointer ${
+                      mediaSubTab === 'banners'
+                        ? 'bg-[#1D63E8] text-white'
+                        : 'bg-white border border-[#D6E2F1] text-[#425573]'
+                    }`}
+                  >
+                    홈 배너 5종
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMediaSubTab('illusts')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-bold cursor-pointer ${
+                      mediaSubTab === 'illusts'
+                        ? 'bg-[#1D63E8] text-white'
+                        : 'bg-white border border-[#D6E2F1] text-[#425573]'
+                    }`}
+                  >
+                    캐릭터·키보 일러스트
+                  </button>
+                </div>
+                <span className="text-xs text-[#546885]">
+                  {uploadingMedia
+                    ? '클라우드 공유 저장 중...'
+                    : '링크 입력 또는 파일 업로드 시 모든 유저에게 실시간 반영됩니다.'}
+                </span>
+              </div>
+
+              {mediaSubTab === 'banners' ? (
+                <>
+                  <div className="rounded-lg border-2 border-dashed border-[#D6B46C] bg-[#FFFDF7] p-4 text-center space-y-2.5">
+                    <p className="text-xs font-bold text-[#0F1E38]">
+                      배경01 ~ 배경05 이미지 파일을 일괄 선택하면 자동 압축 후 1~5번 배너에 실시간 반영됩니다.
+                    </p>
+                    <div className="flex justify-center gap-2 flex-wrap">
+                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1D63E8] text-white text-xs font-bold cursor-pointer">
+                        <Upload className="w-3.5 h-3.5" />
+                        배너 일괄 업로드
+                        <input
+                          type="file"
+                          multiple
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleBannerFiles(e.target.files)}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          for (let i = 0; i < 5; i++) {
+                            await persistBannerAssetUrl(i, '', true);
+                          }
+                          onUpdateMediaLocal((prev) => ({
+                            ...prev,
+                            banners: DEFAULT_BANNERS.map((b) => ({ ...b })),
+                          }));
+                          onNotify('배너를 기본 상태로 초기화했습니다.', 'info');
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#E6B8B8] bg-[#FFF5F5] text-xs font-bold text-[#B91C1C] cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        배너 초기화
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    {media.banners.map((b, i) => (
+                      <div
+                        key={b.id}
+                        className="rounded-lg bg-white border border-[#DCE5F2] p-3 flex flex-col gap-2"
+                      >
+                        <div className="h-20 rounded overflow-hidden bg-[#10264F]">
+                          <PortalArtwork
+                            variant={(i > 0 ? i - 1 : 0) as 0 | 1 | 2 | 3}
+                            customUrl={b.url}
+                            alt={b.title}
+                          />
+                        </div>
+                        <div className="text-xs font-extrabold text-[#0F1E38] truncate">
+                          {i + 1}. {b.title}
+                        </div>
+                        <input
+                          type="text"
+                          aria-label={`${b.title} 이미지 주소`}
+                          placeholder="URL / 구글 드라이브 링크"
+                          defaultValue={b.url.startsWith('data:') ? '' : b.url}
+                          onBlur={(e) => {
+                            if (e.target.value !== (b.url.startsWith('data:') ? '' : b.url)) {
+                              void persistBannerAssetUrl(i, e.target.value);
+                            }
+                          }}
+                          className="h-8 px-2 rounded border border-[#C7D6EA] text-[11px]"
+                        />
+                        <label className="text-center py-1.5 rounded bg-[#EDF4FF] hover:bg-[#1D63E8] text-[#154EC2] hover:text-white text-xs font-bold cursor-pointer transition-colors">
+                          파일 업로드
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const f = e.target.files?.[0];
+                              if (!f) return;
+                              setUploadingMedia(true);
+                              try {
+                                await uploadBannerFile(i, f);
+                              } finally {
+                                setUploadingMedia(false);
+                                e.target.value = '';
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="rounded-lg border-2 border-dashed border-[#96BDF6] bg-[#F4F8FF] p-4 flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-xs font-bold text-[#0F1E38]">
+                      파일명에 캐릭터 이름 또는 키보 번호(예: 도산소옥.png, 171.webp)가 포함되면 자동 매칭되어 실시간 저장됩니다.
+                    </p>
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1D63E8] text-white text-xs font-bold cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      여러 이미지 일괄 매칭
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handleIllustFiles(e.target.files)}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex gap-1.5">
+                      {(
+                        [
+                          ['CHARS', '캐릭터 24인'],
+                          ['CORE_KIBOS', '핵심 키보'],
+                          ['ALL_KIBOS', '전체 216종'],
+                        ] as const
+                      ).map(([s, lbl]) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => setScope(s)}
+                          className={`px-3 py-1.5 rounded-md text-xs font-bold cursor-pointer ${
+                            scope === s
+                              ? 'bg-[#0F1E38] text-white'
+                              : 'bg-white border border-[#D6E2F1] text-[#425573]'
+                          }`}
+                        >
+                          {lbl}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="text"
+                      aria-label="일러스트 대상 검색"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="이름 / 키 검색..."
+                      className="h-9 px-3 rounded-lg border border-[#C7D6EA] bg-white text-xs"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {filteredIllusts.map((x) => {
+                      const cur = media.images[x.key] || '';
+                      return (
+                        <div
+                          key={x.key}
+                          className="rounded-lg bg-white border border-[#DCE5F2] p-2.5 flex items-center gap-2.5"
+                        >
+                          <div
+                            className={`rounded-md overflow-hidden border border-[#D5E1F2] bg-[#EFF5FD] shrink-0 ${
+                              x.type === 'kibo' ? 'w-12 aspect-[11/12]' : 'w-12 h-12'
+                            }`}
+                          >
+                            <ArchivalPortrait
+                              type={x.type}
+                              item={x.item}
+                              imageUrl={cur}
+                              variant="thumb"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center justify-between gap-1">
+                              <strong className="text-xs font-extrabold text-[#0F1E38] truncate">
+                                {x.item.name}
+                              </strong>
+                              <span className="font-mono text-[10px] text-[#667999]">{x.key}</span>
+                            </div>
+                            <input
+                              type="text"
+                              placeholder="URL / 구글 드라이브 링크"
+                              defaultValue={cur.startsWith('data:') ? '' : cur}
+                              onBlur={(e) => {
+                                if (e.target.value !== (cur.startsWith('data:') ? '' : cur)) {
+                                  void persistIllustAssetUrl(x.key, x.type, e.target.value);
+                                }
+                              }}
+                              className="w-full h-7 px-2 rounded border border-[#C7D6EA] text-[11px]"
+                            />
+                          </div>
+                          <label className="px-2 py-1.5 rounded bg-[#EDF4FF] text-[#154EC2] text-[11px] font-bold cursor-pointer shrink-0">
+                            올리기
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const f = e.target.files?.[0];
+                                if (!f) return;
+                                setUploadingMedia(true);
+                                try {
+                                  await uploadIllustFile(x.key, x.type, f);
+                                } finally {
+                                  setUploadingMedia(false);
+                                  e.target.value = '';
+                                }
+                              }}
+                            />
+                          </label>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* TAB 4: Supabase Free Stack, Google Sheet Sync & Netlify Deployment Guide */}
+          {tab === 'sync' && (
+            <div className="space-y-4">
+              <div className="rounded-xl bg-white border border-[#D6E2F1] p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F1E38]">
+                    <Database className="w-4 h-4 text-[#154EC2]" />
+                    Supabase 무료 DB · Storage CDN 운영 구조
+                  </div>
+                  <a
+                    href="https://supabase.com/dashboard"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0F1E38] text-white text-xs font-bold"
+                  >
+                    Supabase 대시보드
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+                <ul className="list-disc list-inside space-y-1 text-xs text-[#425573] leading-relaxed">
+                  <li>
+                    <strong>이미지 스토리지 분리:</strong> 배너·캐릭터·키보 이미지를 업로드하면
+                    DB에 무거운 Base64를 넣지 않고{' '}
+                    <span className="font-mono font-bold">promilia-media</span> Storage 버킷에 WebP
+                    파일로 저장한 뒤 경량 CDN 주소만 DB에 기록합니다.
+                  </li>
+                  <li>
+                    <strong>서버 측 보안(RLS):</strong> 모든 쓰기·삭제·업로드는 PostgreSQL Row
+                    Level Security(<span className="font-mono">is_promilia_admin()</span>)로 보호되어
+                    인증된 관리자 외에는 변경할 수 없습니다.
+                  </li>
+                  <li>
+                    <strong>무료 한도:</strong> PostgreSQL DB 500MB + Storage 1GB + 월 5GB 대역폭이
+                    무료 제공되며, 일일 읽기 횟수 제한으로 막히지 않습니다.
+                  </li>
+                </ul>
+              </div>
+
+              <div className="rounded-xl bg-white border border-[#D6E2F1] p-5 space-y-4">
+                <div className="space-y-2">
+                  <h3 className="text-sm font-extrabold text-[#0F1E38]">
+                    구글 시트 CSV 공유 연동 (선택 사항 · A열: key / B열: 구글 드라이브 공유 링크)
+                  </h3>
+                  <p className="text-xs text-[#546885]">
+                    스토리지 직접 업로드 외에도 구글 시트 CSV 주소를 저장해 일괄 연동할 수 있습니다.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      type="text"
+                      aria-label="구글 시트 CSV 주소"
+                      value={sheetUrl}
+                      onChange={(e) => setSheetUrl(e.target.value)}
+                      placeholder="구글 시트 [웹에 게시 → CSV] 주소 붙여넣기"
+                      className="flex-1 min-w-[240px] h-10 px-3 rounded-lg border border-[#C7D6EA] text-sm"
+                    />
+                    <button
+                      type="button"
+                      disabled={syncingSheet}
+                      onClick={handleSheetSync}
+                      className="inline-flex items-center gap-1.5 px-4 h-10 rounded-lg bg-[#1D63E8] hover:bg-[#154EC2] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${syncingSheet ? 'animate-spin' : ''}`} />
+                      시트 동기화 및 공유 저장
+                    </button>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-[#E6EEF8] flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleExportJson}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F1E38] text-white text-xs font-bold cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      설정·미디어 JSON 백업
+                    </button>
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#EDF4FF] text-[#154EC2] text-xs font-bold cursor-pointer">
+                      <Upload className="w-3.5 h-3.5" />
+                      백업 JSON 복원
+                      <input
+                        type="file"
+                        accept="application/json"
+                        className="hidden"
+                        onChange={(e) => handleImportJson(e.target.files?.[0] || null)}
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-white border border-[#D6E2F1] p-5 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F1E38]">
+                  <Globe className="w-4 h-4 text-[#154EC2]" />
+                  GitHub + Netlify + Supabase 배포 체크리스트
+                </div>
+                <ol className="list-decimal list-inside space-y-1.5 text-xs text-[#425573] leading-relaxed">
+                  <li>
+                    Supabase SQL Editor에서 프로젝트 내{' '}
+                    <span className="font-mono font-bold text-[#0F1E38]">supabase/schema.sql</span>{' '}
+                    전체 실행(테이블·RLS·스토리지 버킷 자동 생성).
+                  </li>
+                  <li>
+                    Supabase <strong>Authentication → Users → Add user</strong>에서 관리자 이메일(
+                    <span className="font-mono">{BOOTSTRAPPED_ADMIN_EMAIL}</span>)과 비밀번호 등록
+                    (Auto Confirm User 체크).
+                  </li>
+                  <li>
+                    GitHub 저장소를 Netlify에 연결하고{' '}
+                    <strong>Site configuration → Environment variables</strong>에{' '}
+                    <span className="font-mono font-bold text-[#0F1E38]">VITE_SUPABASE_URL</span>과{' '}
+                    <span className="font-mono font-bold text-[#0F1E38]">
+                      VITE_SUPABASE_ANON_KEY
+                    </span>
+                    만 입력한 뒤 배포하면 완료됩니다.
+                  </li>
+                </ol>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

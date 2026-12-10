@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: 'Gowun Batang', 'Cinzel', 'SUIT Variable', 'Pretendard Variable', Georgia, serif;
+  --font-serif-accent: 'Cinzel', 'Gowun Batang', Georgia, serif;
+  --font-sans: 'Pretendard Variable', 'SUIT Variable', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Azur Promilia: Radiant Cerulean Sky-Sea & Starborn Gold Palette */
+  --color-astral-night: #0A1D42;
+  --color-astral-navy: #123069;
+  --color-astral-royal: #1C52B5;
+  --color-sky-canvas: #F3F6FB;
+  --color-ivory-card: #FFFFFF;
+  --color-ivory-soft: #F7F9FD;
+  --color-gold-line: #D8E2F0;
+  --color-gold-line-strong: #C9A14A;
+  --color-azure-500: #1D68E8;
+  --color-azure-600: #1350BE;
+  --color-star-ink: #0F1F3D;
+  --color-star-sub: #405475;
+  --color-star-muted: #657998;
+  --color-star-gold: #C29132;
+  --color-star-gold-bright: #F4DA8E;
+  --color-star-gold-deep: #8A6114;
+  --color-star-gold-soft: #FCF6E6;
+}
+
+@layer base {
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    overflow-x: hidden;
+    background-color: #EFF5FC;
+    color: var(--color-star-ink);
+    font-family: var(--font-sans);
+    font-size: 14.5px;
+    line-height: 1.56;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+
+  body {
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 78% 40% at 15% -6%, rgba(56, 152, 255, 0.22) 0%, transparent 62%),
+      radial-gradient(ellipse 64% 36% at 86% -2%, rgba(235, 194, 102, 0.20) 0%, transparent 58%),
+      radial-gradient(ellipse 56% 42% at 50% 102%, rgba(105, 186, 255, 0.16) 0%, transparent 65%),
+      linear-gradient(180deg, #E5F0FD 0%, #F4F7FC 36%, #EEF3FA 100%);
+    background-attachment: fixed;
+  }
+
+  h1, h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  h3, h4 {
+    font-family: var(--font-sans);
+    letter-spacing: -0.02em;
+  }
+
+  button, a, input, select, textarea {
+    outline-color: var(--color-azure-500);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-azure-500);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #E5EDF8;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #9BB4D8;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #6D8EC0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.font-celestial {
+  font-family: var(--font-serif-accent);
+  letter-spacing: 0.1em;
+}
+
+.font-fantasy {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Azur Promilia Sunlit Sky-Crystal Card Surface */
+.rpg-card {
+  background-color: rgba(255, 255, 255, 0.94);
+  border: 1px solid #D5E1F2;
+  box-shadow:
+    0 10px 28px -16px rgba(15, 42, 92, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.rpg-card-interactive {
+  background-color: rgba(255, 255, 255, 0.96);
+  border: 1px solid #D5E1F2;
+  box-shadow:
+    0 10px 26px -16px rgba(15, 42, 92, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.rpg-card-interactive:hover {
+  border-color: #C9A14A;
+  box-shadow:
+    0 16px 34px -16px rgba(19, 80, 190, 0.24),
+    0 0 0 1px rgba(201, 161, 74, 0.28);
+  transform: translateY(-2px);
+}
+
+/* Luminous Azur Sky-Sea Sanctuary Surface */
+.rpg-panel-dark {
+  background: linear-gradient(128deg, #09204D 0%, #134196 52%, #2472D6 100%);
+  border: 1px solid rgba(244, 218, 142, 0.42);
+  box-shadow: 0 22px 48px -22px rgba(11, 41, 102, 0.48);
+}
+
+/* Frosted Celestial Glass Panel inside Hero */
+.sky-glass-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(12, 34, 80, 0.42) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 14px 32px -18px rgba(5, 18, 48, 0.55);
+}
+
+/* Delicate Starborn Gold Filigree Rule */
+.rpg-gold-rule {
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(130, 198, 255, 0.55) 18%,
+    rgba(244, 218, 142, 0.96) 50%,
+    rgba(130, 198, 255, 0.55) 82%,
+    transparent 100%
+  );
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}

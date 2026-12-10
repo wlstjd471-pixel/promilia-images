@@ -1,0 +1,284 @@
+{
+  "entities": {
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "Publicly readable homepage configuration, announcement banner, meta highlight cards, and shared Google Sheet sync URL editable by verified site admins.",
+      "type": "object",
+      "properties": {
+        "heroEyebrow": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Hero eyebrow subtitle above the main display heading."
+        },
+        "heroTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Hero main display title."
+        },
+        "heroSubtitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 400,
+          "description": "Hero introductory paragraph."
+        },
+        "noticeEnabled": {
+          "type": "boolean",
+          "description": "Whether the live site-wide notice bar is displayed."
+        },
+        "noticeTag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30,
+          "description": "Short label for the live notice bar."
+        },
+        "noticeText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 260,
+          "description": "Announcement text shown in the live notice bar."
+        },
+        "noticeLinkTab": {
+          "type": "string",
+          "enum": ["home", "news", "eval", "chars", "dex", "solver"],
+          "description": "Destination view tab when clicking the live notice bar."
+        },
+        "metaCard1Title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "metaCard1Body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 360
+        },
+        "metaCard2Title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "metaCard2Body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 360
+        },
+        "metaCard3Title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "metaCard3Body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 360
+        },
+        "sheetCsvUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional published Google Sheets CSV URL for shared illustrations."
+        },
+        "footerContactEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Public contact email displayed in the footer."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who last updated the site content."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last update."
+        }
+      },
+      "required": [
+        "heroEyebrow",
+        "heroTitle",
+        "heroSubtitle",
+        "noticeEnabled",
+        "noticeTag",
+        "noticeText",
+        "noticeLinkTab",
+        "metaCard1Title",
+        "metaCard1Body",
+        "metaCard2Title",
+        "metaCard2Body",
+        "metaCard3Title",
+        "metaCard3Body",
+        "sheetCsvUrl",
+        "footerContactEmail",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "NewsPost": {
+      "title": "NewsPost",
+      "description": "Azur Promilia news, patch notes, pickup schedules, developer notes, and community issue briefings.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "enum": ["공식 공지", "패치노트", "픽업·이벤트", "개발자 노트", "유튜브 이슈", "커뮤니티 이슈"]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 320
+        },
+        "body": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 4000
+        },
+        "publishedDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "sourceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 6 short topic tags."
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "summary",
+        "body",
+        "publishedDate",
+        "sourceName",
+        "sourceUrl",
+        "pinned",
+        "published",
+        "tags",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Shared banner, character, or kibo illustration URL or compact compressed data URI.",
+      "type": "object",
+      "properties": {
+        "assetKey": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_:\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["banner", "char", "kibo"]
+        },
+        "url": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 140000
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["assetKey", "kind", "url", "isPublic", "updatedBy", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicit RBAC record granting site admin privileges to additional UIDs.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "role", "grantedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_content/{docId}": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Live homepage CMS content, announcement banner, meta cards, and shared sheet sync URL (docId = 'main')."
+    },
+    "/news_posts/{postId}": {
+      "schema": { "$ref": "#/entities/NewsPost" },
+      "description": "Published and draft Azur Promilia news, patch notes, and issue articles."
+    },
+    "/media_assets/{assetId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Shared banner, character, and kibo artwork URLs."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Server-verified admin membership documents."
+    }
+  }
+}

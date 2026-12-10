@@ -1,0 +1,829 @@
+import {
+  CHARACTERS,
+  MAIN_DUOS,
+  VERIFIED_SYNERGY_MATRIX,
+  getChar,
+  isMainRole,
+} from '../data/characters';
+import { GRADES, tierByLabel, tierByScore, tierToGroupKey } from '../data/elements';
+import { KIBOS, getKibo } from '../data/kibos';
+import type {
+  AcqGeneGrade,
+  AcquiredSlot,
+  BannerSlot,
+  Character,
+  ElementAttr,
+  EvalSlot,
+  Kibo,
+  KiboGeneBuild,
+  KiboSlotRec,
+  MainDuo,
+  PartyEvaluation,
+  SolverParty,
+  SupportRankResult,
+} from '../types/promilia';
+
+export interface BestPartyBuildResult {
+  slots: [EvalSlot, EvalSlot, EvalSlot];
+  placedSlotIdx: 0 | 1 | 2;
+  mainCharId: string;
+  duoTier: string;
+  note: string;
+}
+
+export const DEFAULT_BANNERS: BannerSlot[] = [
+  { id: 1, key: 'banner:1', title: '상단 메인 히어로 배너', url: '' },
+  { id: 2, key: 'banner:2', title: '하단 1 · 파티 조합 측정기', url: '' },
+  { id: 3, key: 'banner:3', title: '하단 2 · 24인 캐릭터 도감', url: '' },
+  { id: 4, key: 'banner:4', title: '하단 3 · 215종 키보 인자 커스텀', url: '' },
+  { id: 5, key: 'banner:5', title: '하단 4 · 1~5파티 자동 편성', url: '' },
+];
+
+export function normalizeImageUrl(raw: string | null | undefined): string {
+  if (!raw || typeof raw !== 'string') return '';
+  const t = raw.trim();
+  if (!t) return '';
+  if (t.startsWith('data:image/')) return t;
+  const regs = [
+    /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/,
+    /drive\.google\.com\/open\?[^#]*id=([a-zA-Z0-9_-]+)/,
+    /drive\.google\.com\/uc\?[^#]*id=([a-zA-Z0-9_-]+)/,
+    /drive\.google\.com\/thumbnail\?[^#]*id=([a-zA-Z0-9_-]+)/,
+  ];
+  for (let i = 0; i < regs.length; i++) {
+    const m = t.match(regs[i]);
+    if (m) return `https://lh3.googleusercontent.com/d/${m[1]}`;
+  }
+  return t;
+}
+
+export function parseGoogleSheetCsv(csvText: string): {
+  banners: Record<number, string>;
+  images: Record<string, string>;
+  count: number;
+} {
+  const clean = csvText.replace(/^\uFEFF/, '');
+  const lines = clean.split(/\r?\n/);
+  const banners: Record<number, string> = {};
+  const images: Record<string, string> = {};
+  let count = 0;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+    const m = line.match(/^(?:"([^"]*)"|([^,\t]*))[,\t]\s*(?:"([^"]*)"|(.*))$/);
+    if (!m) continue;
+    const k = (m[1] !== undefined ? m[1] : m[2] || '').trim();
+    const v = normalizeImageUrl(m[3] !== undefined ? m[3] : m[4] || '');
+    if (!k || k.toLowerCase() === 'key' || !v) continue;
+    const bm = k.match(/^banner:([1-5])$/i);
+    if (bm) {
+      banners[Number(bm[1]) - 1] = v;
+      count++;
+    } else {
+      images[k] = v;
+      count++;
+    }
+  }
+  return { banners, images, count };
+}
+
+export function verifyAdminPassword(val: string): boolean {
+  try {
+    return btoa((val || '').trim()) === 'c2tzN2Rsc2Vw';
+  } catch {
+    return false;
+  }
+}
+
+export function pickObjectiveKiboForChar(
+  slotChar: Character | null,
+  mainChar: Character | null,
+  slotIdx: number
+): string {
+  if (slotChar?.bestKibos[0] && getKibo(slotChar.bestKibos[0])) {
+    return slotChar.bestKibos[0];
+  }
+  const candidates = KIBOS.filter((k) => k.isFinal && k.isCore);
+  let bestCode = '197';
+  let bestScore = -1;
+  for (const k of candidates) {
+    const rec = recommendKiboForSlot(slotChar, mainChar, slotIdx, k);
+    if (rec.score > bestScore) {
+      bestScore = rec.score;
+      bestCode = k.code;
+    }
+  }
+  return bestCode;
+}
+
+function normalizeShinysForSlots(
+  kibos: [string | null, string | null, string | null],
+  rawShinys: [string, string, string]
+): [string, string, string] {
+  let cleverUsed = false;
+  const shinys = rawShinys.map((sh, idx) => {
+    if (sh === '영리한 두뇌') {
+      if (idx === 0 || cleverUsed) {
+        return idx === 0 ? (kibos[0] === '156' ? '만능' : '비범') : '조바심';
+      }
+      cleverUsed = true;
+      return '영리한 두뇌';
+    }
+    return sh;
+  }) as [string, string, string];
+  if (!cleverUsed) shinys[1] = '영리한 두뇌';
+  return shinys;
+}
+
+export function getDynamicDuos(mainChar: Character | null): MainDuo[] {
+  if (!mainChar) return [];
+  if (MAIN_DUOS[mainChar.id]) return MAIN_DUOS[mainChar.id];
+  const others = CHARACTERS.filter((c) => c.id !== mainChar.id);
+  const amps = others.filter((c) => c.role === '증폭').sort((a, b) => b.score - a.score);
+  const grants = others
+    .filter((c) => c.role === '부여' || c.role === '파괴')
+    .sort((a, b) => b.score - a.score);
+  const s2 = amps[0] || getChar('starborn')!;
+  const s3 = grants.find((g) => g.id !== s2.id) || getChar('luruka')!;
+  const k1 = pickObjectiveKiboForChar(mainChar, mainChar, 0);
+  const k2 = pickObjectiveKiboForChar(s2, mainChar, 1);
+  const k3 = pickObjectiveKiboForChar(s3, mainChar, 2);
+  return [
+    {
+      s2: s2.id,
+      s3: s3.id,
+      tier: '1.5티어',
+      kibos: [k1, k2, k3],
+      shinys: [k1 === '156' ? '만능' : '비범', '영리한 두뇌', '조바심'],
+      note: `${s2.name}(증폭·각인) + ${s3.name}(방깎·부여) 자동 산출 시너지`,
+    },
+  ];
+}
+
+export function buildBestSlotsForMain(mainCharId: string): [EvalSlot, EvalSlot, EvalSlot] | null {
+  const mainChar = getChar(mainCharId);
+  if (!mainChar) return null;
+  const best = getDynamicDuos(mainChar)[0];
+  if (!best) return null;
+
+  const shinys = normalizeShinysForSlots(best.kibos, best.shinys);
+
+  return [
+    { charId: mainChar.id, kiboNo: best.kibos[0], shiny: shinys[0] },
+    { charId: best.s2, kiboNo: best.kibos[1], shiny: shinys[1] },
+    { charId: best.s3, kiboNo: best.kibos[2], shiny: shinys[2] },
+  ];
+}
+
+/**
+ * Role-aware optimal party builder:
+ * - Main DPS (맹공 / 폭발) → placed in Slot 1 (index 0) with optimal Slot 2 & 3 supports.
+ * - Support / Amp / Breaker (증폭 / 부여 / 파괴) → placed in Slot 2 (index 1) or Slot 3 (index 2),
+ *   never Slot 1, and paired with their highest-synergy Main DPS in Slot 1 + complementary partner.
+ */
+export function buildBestSlotsForCharacter(charId: string): BestPartyBuildResult | null {
+  const target = getChar(charId);
+  if (!target) return null;
+
+  if (isMainRole(target)) {
+    const best = getDynamicDuos(target)[0];
+    const slots = buildBestSlotsForMain(target.id);
+    if (!best || !slots) return null;
+    return {
+      slots,
+      placedSlotIdx: 0,
+      mainCharId: target.id,
+      duoTier: best.tier,
+      note: best.note,
+    };
+  }
+
+  // Non-DPS character (증폭 / 부여 / 파괴): find best Main DPS duo containing this character
+  const mainDealers = CHARACTERS.filter((c) => isMainRole(c)).sort((a, b) => b.score - a.score);
+  let bestMatch: {
+    main: Character;
+    duo: MainDuo;
+    rankScore: number;
+  } | null = null;
+
+  for (const main of mainDealers) {
+    const duos = MAIN_DUOS[main.id] || [];
+    duos.forEach((duo, duoIdx) => {
+      if (duo.s2 !== target.id && duo.s3 !== target.id) return;
+      const duoTierNum = tierByLabel(duo.tier).num;
+      const rankScore =
+        main.score * 2 +
+        Math.round(100 - duoTierNum * 22) +
+        (duoIdx === 0 ? 14 : duoIdx === 1 ? 7 : 0);
+      if (!bestMatch || rankScore > bestMatch.rankScore) {
+        bestMatch = { main, duo, rankScore };
+      }
+    });
+  }
+
+  if (bestMatch) {
+    const { main, duo } = bestMatch as { main: Character; duo: MainDuo; rankScore: number };
+    let s2Id = duo.s2;
+    let s3Id = duo.s3;
+    let k2 = duo.kibos[1];
+    let k3 = duo.kibos[2];
+    let sh2 = duo.shinys[1];
+    let sh3 = duo.shinys[2];
+
+    const c2 = getChar(s2Id);
+    const c3 = getChar(s3Id);
+    // Role alignment: 증폭/파괴 in Slot 2, 부여 in Slot 3
+    if (c2 && c3 && c2.role === '부여' && c3.role !== '부여') {
+      [s2Id, s3Id] = [s3Id, s2Id];
+      [k2, k3] = [k3, k2];
+      [sh2, sh3] = [sh3, sh2];
+    }
+
+    const kibos: [string | null, string | null, string | null] = [duo.kibos[0], k2, k3];
+    const shinys = normalizeShinysForSlots(kibos, [duo.shinys[0], sh2, sh3]);
+    const placedSlotIdx: 1 | 2 = s2Id === target.id ? 1 : 2;
+
+    return {
+      slots: [
+        { charId: main.id, kiboNo: kibos[0], shiny: shinys[0] },
+        { charId: s2Id, kiboNo: kibos[1], shiny: shinys[1] },
+        { charId: s3Id, kiboNo: kibos[2], shiny: shinys[2] },
+      ],
+      placedSlotIdx,
+      mainCharId: main.id,
+      duoTier: duo.tier,
+      note: duo.note,
+    };
+  }
+
+  // Fallback for non-DPS characters not yet in curated MAIN_DUOS (e.g. CBT/upcoming/niche)
+  const bestMain = [...mainDealers].sort(
+    (a, b) =>
+      evaluateSupportForMainDealer(b.id, target.id, null).score * 2 +
+      b.score -
+      (evaluateSupportForMainDealer(a.id, target.id, null).score * 2 + a.score)
+  )[0];
+  if (!bestMain) return null;
+
+  const partner = CHARACTERS.filter((c) => !isMainRole(c) && c.id !== target.id).sort(
+    (a, b) =>
+      evaluateSupportForMainDealer(bestMain.id, b.id, target.id).score -
+      evaluateSupportForMainDealer(bestMain.id, a.id, target.id).score
+  )[0];
+  if (!partner) return null;
+
+  const targetInSlot3 =
+    target.role === '부여' || (target.role === '파괴' && partner.role === '증폭');
+  const slot2Char = targetInSlot3 ? partner : target;
+  const slot3Char = targetInSlot3 ? target : partner;
+  const placedSlotIdx: 1 | 2 = targetInSlot3 ? 2 : 1;
+
+  const k1 = pickObjectiveKiboForChar(bestMain, bestMain, 0);
+  const k2 = pickObjectiveKiboForChar(slot2Char, bestMain, 1);
+  const k3 = pickObjectiveKiboForChar(slot3Char, bestMain, 2);
+  const kibos: [string | null, string | null, string | null] = [k1, k2, k3];
+  const shinys = normalizeShinysForSlots(kibos, [
+    k1 === '156' ? '만능' : '비범',
+    '영리한 두뇌',
+    k3 === '156' ? '만능' : '조바심',
+  ]);
+
+  return {
+    slots: [
+      { charId: bestMain.id, kiboNo: kibos[0], shiny: shinys[0] },
+      { charId: slot2Char.id, kiboNo: kibos[1], shiny: shinys[1] },
+      { charId: slot3Char.id, kiboNo: kibos[2], shiny: shinys[2] },
+    ],
+    placedSlotIdx,
+    mainCharId: bestMain.id,
+    duoTier: bestMain.baseTier,
+    note: `${target.name}(${target.role}) 시너지 기준 ${bestMain.name}(메인딜) + ${partner.name}(보조) 자동 편성`,
+  };
+}
+
+export function evaluateSupportForMainDealer(
+  mainCharId: string | null,
+  candidateCharId: string,
+  otherSlotCharId: string | null
+): SupportRankResult {
+  const main = getChar(mainCharId);
+  const cand = getChar(candidateCharId);
+  const other = otherSlotCharId ? getChar(otherSlotCharId) : null;
+
+  if (!cand) {
+    return { score: 0, tier: '3티어', group: '2.5~3티어', reason: '캐릭터 정보 없음' };
+  }
+  if (!main) {
+    return {
+      score: cand.score,
+      tier: cand.baseTier,
+      group: tierToGroupKey(cand.baseTier),
+      reason: `${cand.role} · ${cand.desc}`,
+    };
+  }
+  if (main.id === cand.id) {
+    return {
+      score: 0,
+      tier: '3티어',
+      group: '2.5~3티어',
+      reason: '현재 1슬롯 메인딜러로 배치 중',
+    };
+  }
+
+  const mat = VERIFIED_SYNERGY_MATRIX[main.id];
+  if (mat) {
+    if (mat['0티어'] && mat['0티어'][cand.id]) {
+      let sc = 98;
+      if (other && other.id !== cand.id && other.role !== cand.role) sc = 100;
+      return { score: sc, tier: '0티어', group: '0티어', reason: mat['0티어'][cand.id] };
+    }
+    if (mat['0.5티어'] && mat['0.5티어'][cand.id]) {
+      return { score: 90, tier: '0.5티어', group: '0.5티어', reason: mat['0.5티어'][cand.id] };
+    }
+    if (mat['1티어'] && mat['1티어'][cand.id]) {
+      return { score: 82, tier: '1티어', group: '1티어', reason: mat['1티어'][cand.id] };
+    }
+  }
+
+  if (isMainRole(cand)) {
+    return {
+      score: 26,
+      tier: '3티어',
+      group: '2.5~3티어',
+      reason: `메인딜러(${cand.role}) 중복 비추천 · 온필드 점유 충돌`,
+    };
+  }
+
+  let score = 50;
+  const matched = (main.need || []).filter((e) => (cand.supply || []).includes(e));
+  if (cand.role === '증폭' || cand.role === '부여') score += 14;
+  else if (cand.role === '파괴') score += 10;
+  if (matched.length >= 2) score += 22;
+  else if (matched.length === 1) score += 13;
+  if (['metsa', 'luruka', 'starborn'].includes(cand.id)) score += 11;
+  else if (['maple', 'anais'].includes(cand.id)) score += 6;
+  if (other && other.id !== cand.id && !isMainRole(other)) {
+    score += other.role !== cand.role ? 4 : -3;
+  }
+
+  score = Math.min(94, Math.max(30, score));
+  const tObj = tierByScore(score);
+  let reason = matched.length
+    ? `${matched.join('·')} 각인 공급 + ${cand.role} 시너지`
+    : `${cand.mainAttr} ${cand.role} 보조 · 상황별 기용`;
+  if (cand.id === 'luruka') reason = '방깎+치명타 최상급 범용 서포터';
+  if (cand.id === 'metsa') reason = '공증·에너지·몹몰이·회복 최상급 서포터';
+  if (cand.id === 'starborn') reason = '직전 각인 복제·공증/방관 범용 증폭';
+  return { score, tier: tObj.label, group: tierToGroupKey(tObj.label), reason };
+}
+
+export function evaluateMainDealerRank(cand: Character): SupportRankResult {
+  if (cand.id === 'abby') {
+    return {
+      score: 62,
+      tier: '2티어',
+      group: '2티어',
+      reason: '파괴 특화 · 1슬롯 메인딜 배치 시 2티어 하락 (2·3슬롯 권장)',
+    };
+  }
+  if (!isMainRole(cand)) {
+    return {
+      score: 34,
+      tier: '3티어',
+      group: '2.5~3티어',
+      reason: `[${cand.role}] 서포터 포지션 · 2·3슬롯 배치를 권장합니다`,
+    };
+  }
+  return {
+    score: cand.score,
+    tier: cand.baseTier,
+    group: tierToGroupKey(cand.baseTier),
+    reason: cand.desc,
+  };
+}
+
+export function evaluateParty(slots: EvalSlot[]): PartyEvaluation {
+  const filled = slots.map((s, i) => ({
+    idx: i,
+    char: getChar(s.charId),
+    kibo: getKibo(s.kiboNo),
+    shiny: s.shiny || '없음',
+  }));
+  const chars = filled.map((f) => f.char).filter((c): c is Character => Boolean(c));
+  const kibos = filled.map((f) => f.kibo).filter((k): k is Kibo => Boolean(k));
+  const main = filled[0]?.char || null;
+
+  if (!chars.length) {
+    return {
+      empty: true,
+      score: 0,
+      tier: tierByScore(0),
+      cleverDup: false,
+      mechWarnings: [],
+      statsSummary: { avgAtk: 0, maxTrans: 0, sumBreak: 0 },
+      coverage: [],
+      notes: ['1슬롯에 메인 딜러를 배치해 조합을 측정해 보세요.'],
+    };
+  }
+
+  let score = 0;
+  const notes: string[] = [];
+  const mechWarnings: string[] = [];
+
+  if (main) {
+    const mNum = tierByLabel(main.baseTier).num;
+    if (main.id === 'abby') {
+      score += 16;
+      notes.push('아비는 파괴 특화로 1슬롯 메인딜 배치 시 자체 화력이 2티어로 하락합니다 (샬레 메인딜 권장).');
+    } else if (!isMainRole(main)) {
+      score += Math.max(14, 26 - mNum * 4);
+      notes.push(`1슬롯(${main.name})은 [${main.role}] 역할군입니다. 맹공·폭발 메인딜러 배치를 권장합니다.`);
+    } else {
+      score += Math.max(20, Math.round(36 - mNum * 5));
+    }
+  }
+
+  const mainKibo = filled[0]?.kibo || null;
+  if (main && main.dmgType === '초월' && mainKibo && ['186', '195'].includes(mainKibo.code)) {
+    mechWarnings.push(
+      `메커니즘 주의: ${main.name}(초월딜)에게 [${mainKibo.name}]의 일반 치확 버프는 초월 피해에 미적용될 수 있습니다.`
+    );
+  }
+
+  const supplied = new Set<ElementAttr>();
+  filled.forEach((f, i) => {
+    if (f.char && i > 0) f.char.supply.forEach((e) => supplied.add(e));
+    if (f.kibo && f.kibo.markEffect && f.kibo.markEffect.includes('부여')) {
+      const m = f.kibo.markEffect.match(/^(바람|빛|번개|물|어둠|불|나무|얼음|땅)/);
+      if (m) supplied.add(m[1] as ElementAttr);
+    }
+  });
+
+  const duos = main ? getDynamicDuos(main) : [];
+  const s2 = filled[1]?.char?.id || null;
+  const s3 = filled[2]?.char?.id || null;
+  const hit = duos.find((d) => (d.s2 === s2 && d.s3 === s3) || (d.s2 === s3 && d.s3 === s2));
+  const isVerifiedZeroTierDuo = Boolean(hit && tierByLabel(hit.tier).num === 0);
+
+  if (main && main.need.length) {
+    const met = main.need.filter((e) => supplied.has(e));
+    const markScore = Math.round((met.length / main.need.length) * 20);
+    if (isVerifiedZeroTierDuo && met.length < main.need.length) {
+      score += Math.max(markScore, 18);
+      notes.push(
+        `파괴덱·직접 피해 0티어 조합: ${main.name}의 비초월 직접 화력과 그로기 「맹렬한 추격」·증폭 버프로 외부 각인 의존도를 상쇄합니다.`
+      );
+    } else {
+      score += markScore;
+      if (met.length < main.need.length) {
+        notes.push(`각인 보강 필요: [${main.need.filter((e) => !supplied.has(e)).join(', ')}] 속성이 부족합니다.`);
+      } else {
+        notes.push(`각인 수급 완료: ${main.name} 필수 각인(${main.need.join('·')}) 조건 충족`);
+      }
+    }
+  } else {
+    score += 15;
+  }
+
+  if (hit) {
+    const tn = tierByLabel(hit.tier).num;
+    score += tn === 0 ? 25 : tn <= 0.5 ? 23 : tn <= 1 ? 19 : 14;
+    notes.push(`베스트 시너지 활성 (${hit.tier}): ${hit.note}`);
+  } else if (chars.length === 3) {
+    score += 10;
+  }
+
+  const cleverSlots = filled.filter((f) => f.kibo && f.shiny === '영리한 두뇌');
+  const cleverDup = cleverSlots.length >= 2;
+  if (cleverDup) {
+    score = Math.max(20, score - 9);
+    notes.push('영리한 두뇌 중복 경고: 동일 디버프(+15%)는 중첩되지 않으므로 파티 내 1기만 유지하세요.');
+  } else if (cleverSlots.length === 1 && cleverSlots[0].idx > 0) {
+    score += 20;
+    notes.push(
+      `반짝 최적화 완료: ${cleverSlots[0].char ? cleverSlots[0].char.name : '서포터'} [영리한 두뇌] 단독 적용`
+    );
+  } else {
+    score += 10;
+    notes.push('팁: 2·3슬롯 서포터 중 1기에게 [영리한 두뇌] 반짝 인자를 배치하면 최종 딜이 크게 상승합니다.');
+  }
+
+  const avgAtk = kibos.length
+    ? Math.round(kibos.reduce((s, k) => s + k.stats70[1], 0) / kibos.length)
+    : 0;
+  const maxTrans = kibos.length ? Math.max(...kibos.map((k) => k.stats70[5])) : 0;
+  const sumBreak = kibos.reduce((s, k) => s + k.stats70[4], 0);
+  const kwAll = kibos.map((k) => (k.keywords || []).join(' ') + ' ' + k.markEffect + ' ' + k.note).join(' ');
+
+  const coverage = [
+    { label: '각인 공급', on: kibos.some((k) => k.markEffect.includes('부여')) },
+    {
+      label: '파트너 시너지',
+      on: kibos.some((k) => k.tacticalRole === 'mark_partner' || k.tacticalRole === 'buff_partner'),
+    },
+    {
+      label: '적 받피증/방깎',
+      on:
+        cleverSlots.length > 0 ||
+        /받피증|받는.*피해|취약|방어력/.test(kwAll) ||
+        chars.some((c) => ['luruka', 'abby', 'metsa', 'kataru', 'nono', 'paranta'].includes(c.id)),
+    },
+    { label: '아군 공/피증', on: /아군.*피해|공격력|27%|피증/.test(kwAll) },
+    { label: '초월/치명 버프', on: /초월|치명타/.test(kwAll) },
+    {
+      label: '아머 격파',
+      on: kibos.some((k) => k.officialRole === '격파' || k.stats70[4] >= 396) || chars.some((c) => c.role === '파괴'),
+    },
+    {
+      label: '회복/실드',
+      on:
+        kibos.some((k) => k.officialRole === '회복' || /회복|실드/.test(kwAll)) ||
+        chars.some((c) => ['metsa', 'anais', 'kataru', 'luruka'].includes(c.id)),
+    },
+  ];
+
+  score = Math.min(100, score);
+  return {
+    empty: false,
+    score,
+    tier: tierByScore(score),
+    cleverDup,
+    mechWarnings,
+    statsSummary: { avgAtk, maxTrans, sumBreak },
+    coverage,
+    notes,
+  };
+}
+
+export function recommendKiboForSlot(
+  slotChar: Character | null,
+  mainChar: Character | null,
+  slotIdx: number,
+  kibo: Kibo
+): KiboSlotRec {
+  const targetChar = slotChar || mainChar;
+  const isMainSlot = slotIdx === 0;
+  const charAttrsList = targetChar ? [targetChar.mainAttr, targetChar.subAttr].filter(Boolean) : [];
+  const mainNeedList = mainChar?.need || [];
+  const matchesCharAttr = kibo.attrs.some((a) => charAttrsList.includes(a));
+  const matchesMainNeed = kibo.attrs.some((a) => mainNeedList.includes(a));
+  const isBest = !!(targetChar && targetChar.bestKibos.includes(kibo.code));
+  const isTopBest = !!(targetChar && targetChar.bestKibos[0] === kibo.code);
+
+  let score = kibo.isCore ? 66 : 44;
+  let reason = kibo.keywords[0] ? kibo.keywords.slice(0, 2).join(' · ') : kibo.note;
+
+  if (isMainSlot) {
+    if (isTopBest && targetChar) {
+      score = 99;
+      reason = `${targetChar.name} 1순위 종결 · ${kibo.note}`;
+    } else if (isBest && targetChar) {
+      score = 91;
+      reason = `${targetChar.name} 최상급 추천 · ${kibo.keywords.slice(0, 2).join(' · ')}`;
+    } else if (['mark_partner', 'buff_partner', 'deal'].includes(kibo.tacticalRole)) {
+      score += matchesCharAttr ? 18 : 6;
+      if (targetChar && targetChar.dmgType === '초월' && ['186', '195'].includes(kibo.code)) {
+        score -= 14;
+        reason = `주의: ${targetChar.name}(초월딜)에게 일반 치확 버프 미적용 가능`;
+      }
+    } else {
+      score -= 10;
+    }
+  } else {
+    if (isTopBest && targetChar) {
+      score = 98;
+      reason = `${targetChar.name} 1순위 서포트 종결 · ${kibo.note}`;
+    } else if (isBest && targetChar) {
+      score = 91;
+      reason = `${targetChar.name} 핵심 추천 · ${kibo.keywords.slice(0, 2).join(' · ')}`;
+    } else if (kibo.tacticalRole === 'mark_sup' && matchesMainNeed) {
+      score = Math.max(score, 87);
+      reason = `${mainChar ? mainChar.name : '파티'} 필수 각인(${kibo.markEffect}) 공급`;
+    } else if (kibo.tacticalRole === 'buff_sup') {
+      score += matchesCharAttr || matchesMainNeed ? 15 : 8;
+    } else if (kibo.tacticalRole === 'mark_partner' || kibo.tacticalRole === 'buff_partner') {
+      score -= 12;
+    }
+  }
+
+  if (!kibo.isFinal) score = Math.min(score, 52);
+  score = Math.min(100, Math.max(20, score));
+  return { cat: kibo.tacticalRole, score, tier: tierByScore(score).label, reason };
+}
+
+export function getRecommendedBuild(k: Kibo): KiboGeneBuild {
+  const innate = {
+    id: k.innate,
+    grade: k.uniqueInnate ? ('고유' as const) : k.innateGrade || ('희귀' as const),
+  };
+  const shiny = k.shiny || (k.officialRole === '보조' ? '영리한 두뇌' : '비범');
+  const acquired: AcquiredSlot[] =
+    k.officialRole === '보조' || k.officialRole === '회복'
+      ? [
+          { trait: '성실', grade: '희귀' },
+          { trait: '성실', grade: '우수' },
+          { trait: '친근', grade: '희귀' },
+          { trait: '쾌활', grade: '희귀' },
+          { trait: '끈기', grade: '희귀' },
+          { trait: '자상', grade: '희귀' },
+        ]
+      : k.officialRole === '격파'
+        ? [
+            { trait: '용맹', grade: '희귀' },
+            { trait: '용맹', grade: '우수' },
+            { trait: '건장', grade: '희귀' },
+            { trait: '끈기', grade: '희귀' },
+            { trait: '당당', grade: '희귀' },
+            { trait: '민첩', grade: '희귀' },
+          ]
+        : [
+            { trait: '용맹', grade: '희귀' },
+            { trait: '용맹', grade: '우수' },
+            { trait: '예리', grade: '희귀' },
+            { trait: '예리', grade: '우수' },
+            { trait: '통찰력', grade: '희귀' },
+            { trait: '민첩', grade: '희귀' },
+          ];
+  return { innate, shiny, acquired };
+}
+
+export function validateAcquiredGeneSlot(
+  acquired: AcquiredSlot[],
+  idx: number,
+  newTrait: string,
+  newGrade: AcqGeneGrade
+): { ok: true; next: AcquiredSlot[] } | { ok: false; error: string } {
+  if (newTrait) {
+    const dupIdx = acquired.findIndex(
+      (s, i) => i !== idx && s && s.trait === newTrait && s.grade === newGrade
+    );
+    if (dupIdx !== -1) {
+      return {
+        ok: false,
+        error: `중복 차단: [${newTrait} · ${newGrade}]은(는) 이미 후천 0${dupIdx + 1} 슬롯에 장착되어 있습니다. 다른 등급을 선택하세요.`,
+      };
+    }
+  }
+  const next = acquired.map((s, i) => (i === idx ? { trait: newTrait, grade: newGrade } : s));
+  return { ok: true, next };
+}
+
+export function pickAutoGradeForTrait(
+  acquired: AcquiredSlot[],
+  idx: number,
+  newTrait: string,
+  currentGrade: AcqGeneGrade
+): AcqGeneGrade {
+  if (!newTrait) return currentGrade;
+  const hasSame = acquired.some(
+    (s, i) => i !== idx && s && s.trait === newTrait && s.grade === currentGrade
+  );
+  if (!hasSame) return currentGrade;
+  const alt = GRADES.find(
+    (g) => !acquired.some((s, i) => i !== idx && s && s.trait === newTrait && s.grade === g)
+  );
+  return alt || currentGrade;
+}
+
+export function buildSolverParties(
+  ownedChars: string[],
+  solverCount: number,
+  solverPins: (string | null)[]
+): { parties: SolverParty[]; sanitizedPins: (string | null)[] } {
+  const ownedSet = new Set(ownedChars.filter((id) => Boolean(getChar(id))));
+  const sanitizedPins: (string | null)[] = [null, null, null, null, null];
+  const seenPins = new Set<string>();
+
+  for (let i = 0; i < 5; i++) {
+    const pid = solverPins[i] || null;
+    if (!pid || !ownedSet.has(pid) || seenPins.has(pid)) {
+      sanitizedPins[i] = null;
+    } else {
+      sanitizedPins[i] = pid;
+      if (i < solverCount) seenPins.add(pid);
+    }
+  }
+
+  const used = new Set<string>();
+  for (let i = 0; i < solverCount; i++) {
+    if (sanitizedPins[i]) used.add(sanitizedPins[i]!);
+  }
+
+  const parties: SolverParty[] = [];
+  for (let pIdx = 0; pIdx < solverCount; pIdx++) {
+    let mainChar = sanitizedPins[pIdx] ? getChar(sanitizedPins[pIdx]) : null;
+    if (!mainChar) {
+      const avail = Array.from(ownedSet)
+        .filter((id) => !used.has(id))
+        .map((id) => getChar(id))
+        .filter((c): c is Character => Boolean(c))
+        .sort((a, b) => (isMainRole(a) ? 0 : 1) - (isMainRole(b) ? 0 : 1) || b.score - a.score);
+      if (!avail.length) break;
+      mainChar = avail[0];
+      used.add(mainChar.id);
+    }
+
+    const duos = getDynamicDuos(mainChar);
+    let s2: Character | null = null;
+    let s3: Character | null = null;
+    let kibos: [string | null, string | null, string | null];
+    let shinys: [string, string, string];
+    let explain = '';
+
+    const availDuo = duos.find(
+      (d) =>
+        ownedSet.has(d.s2) &&
+        !used.has(d.s2) &&
+        ownedSet.has(d.s3) &&
+        !used.has(d.s3) &&
+        d.s2 !== d.s3
+    );
+
+    if (availDuo) {
+      s2 = getChar(availDuo.s2);
+      s3 = getChar(availDuo.s3);
+      if (s2) used.add(s2.id);
+      if (s3) used.add(s3.id);
+      kibos = [...availDuo.kibos];
+      shinys = [...availDuo.shinys];
+      explain = availDuo.note;
+    } else {
+      const rem = Array.from(ownedSet)
+        .filter((id) => !used.has(id))
+        .map((id) => getChar(id))
+        .filter((c): c is Character => Boolean(c))
+        .sort(
+          (a, b) =>
+            evaluateSupportForMainDealer(mainChar!.id, b.id, null).score -
+            evaluateSupportForMainDealer(mainChar!.id, a.id, null).score
+        );
+      s2 = rem.find((c) => c.role === '증폭') || rem[0] || null;
+      if (s2) used.add(s2.id);
+      const rem2 = rem.filter((c) => !s2 || c.id !== s2.id);
+      s3 = rem2.find((c) => c.role === '부여' || c.role === '파괴') || rem2[0] || null;
+      if (s3) used.add(s3.id);
+
+      const k1 = pickObjectiveKiboForChar(mainChar, mainChar, 0);
+      const k2 = s2 ? pickObjectiveKiboForChar(s2, mainChar, 1) : null;
+      const k3 = s3 ? pickObjectiveKiboForChar(s3, mainChar, 2) : null;
+      kibos = [k1, k2, k3];
+      shinys = [
+        k1 === '156' ? '만능' : '비범',
+        s2 ? '영리한 두뇌' : '없음',
+        s3 ? (k3 === '156' ? '만능' : '조바심') : '없음',
+      ];
+      const memberCount = [mainChar, s2, s3].filter(Boolean).length;
+      explain =
+        s2 && s3
+          ? `보유 캐릭터 풀 기준 ${mainChar.name} + ${s2.name}(시너지) + ${s3.name}(보조/격파) 최적 자동 매칭`
+          : `잔여 보유 인원으로 편성된 ${memberCount}인 파티`;
+    }
+
+    let cleverFlag = false;
+    const slotsTuple = [mainChar, s2, s3].map((ch, idx): EvalSlot => {
+      if (!ch) return { charId: null, kiboNo: null, shiny: '없음' };
+      let sh = shinys[idx];
+      if (sh === '영리한 두뇌') {
+        if (idx === 0 || cleverFlag) sh = idx === 0 ? '비범' : '조바심';
+        else cleverFlag = true;
+      }
+      return { charId: ch.id, kiboNo: kibos[idx], shiny: sh };
+    }) as [EvalSlot, EvalSlot, EvalSlot];
+
+    parties.push({
+      num: pIdx + 1,
+      pinned: Boolean(sanitizedPins[pIdx]),
+      mainName: mainChar.name,
+      explain,
+      slots: slotsTuple,
+      ev: evaluateParty(slotsTuple),
+    });
+  }
+
+  return { parties, sanitizedPins };
+}
+
+export function compressImageFile(file: File, maxDim: number, quality: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const rd = new FileReader();
+    rd.onerror = reject;
+    rd.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const sc = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(img.width * sc));
+        cv.height = Math.max(1, Math.round(img.height * sc));
+        const ctx = cv.getContext('2d');
+        if (ctx) ctx.drawImage(img, 0, 0, cv.width, cv.height);
+        let out = cv.toDataURL('image/webp', quality);
+        if (!out.startsWith('data:image/webp')) out = cv.toDataURL('image/jpeg', quality);
+        resolve(out);
+      };
+      img.src = String(rd.result || '');
+    };
+    rd.readAsDataURL(file);
+  });
+}
