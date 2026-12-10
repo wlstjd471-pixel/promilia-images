@@ -396,17 +396,42 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Dynamic SEO title, canonical link, and og:url per route
+  // Dynamic SEO title, description, OpenGraph, Twitter, and canonical URL per route
   useEffect(() => {
-    const titles: Record<AppView, string> = {
-      home: 'PROMILIA ARCHIVE — 아주르 프로밀리아 전략·티어·키보 아카이브',
-      news: '최근 소식 · 패치 & 이슈 | PROMILIA ARCHIVE',
-      evaluator: '파티 조합 측정기 | PROMILIA ARCHIVE',
-      chars: '24인 티어표 · 캐릭터 도감 | PROMILIA ARCHIVE',
-      dex: '216종 키보 도감 · 인자 공방 | PROMILIA ARCHIVE',
-      solver: '1~5파티 자동 편성 | PROMILIA ARCHIVE',
+    const seoByView: Record<AppView, { title: string; description: string }> = {
+      home: {
+        title: 'PROMILIA ARCHIVE — 아주르 프로밀리아(아주프로) 아카이브 · 티어표 · 키보 도감',
+        description:
+          '아주르 프로밀리아(아주프로 · Azur Promilia) 아카이브. 프로밀리아 최신 티어표, 파티 조합 측정기, 24인 캐릭터 도감, 216종 키보 인자 공방과 패치·유출 소식을 확인하세요.',
+      },
+      news: {
+        title: '아주르 프로밀리아(아주프로) 최근 소식 · 패치 · 유출 & 유튜브 이슈 | PROMILIA ARCHIVE',
+        description:
+          '아주르 프로밀리아(Azur Promilia) 공식 패치노트, 1.1 유출 동향, 픽업 일정, 밸런스 논란 및 유튜브 주요 공략 이슈를 최신순으로 정리합니다.',
+      },
+      evaluator: {
+        title: '아주르 프로밀리아(아주프로) 파티 조합 측정기 · 시너지 계산 | PROMILIA ARCHIVE',
+        description:
+          '아주르 프로밀리아(Azur Promilia) 3인 파티 조합, 메인딜러·서포터 역할별 최적 슬롯, 키보 각인 연계 및 반짝 인자(영리한 두뇌) 시너지를 실시간 측정합니다.',
+      },
+      chars: {
+        title: '아주르 프로밀리아 티어표 · 24인 캐릭터 도감 (Azur Promilia Tier List) | PROMILIA ARCHIVE',
+        description:
+          '아주르 프로밀리아(아주프로) 24인 캐릭터 0티어~2.5티어 실전 메타 티어표와 공식 스킬 연계, 추천 키보 및 파티 조합을 한눈에 비교하세요.',
+      },
+      dex: {
+        title: '아주르 프로밀리아 216종 키보 도감 · 인자 공방 (Promilia Kibo Dex) | PROMILIA ARCHIVE',
+        description:
+          '아주르 프로밀리아(Azur Promilia) No.001~200A 216종 키보 도감, Lv.70/100 SSS 스탯, 속성·각인 및 선천·반짝·후천 인자작 조합을 설계하세요.',
+      },
+      solver: {
+        title: '아주르 프로밀리아 1~5파티 자동 편성 관측소 | PROMILIA ARCHIVE',
+        description:
+          '내가 보유한 아주르 프로밀리아(아주프로) 캐릭터만으로 중복 없이 1~5개 실전 엔드 콘텐츠 파티를 자동 조합하고 메인딜러를 고정할 수 있습니다.',
+      },
     };
-    document.title = titles[appState.view];
+    const meta = seoByView[appState.view];
+    document.title = meta.title;
     try {
       const canonicalUrl = window.location.origin + viewToPath(appState.view);
       let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
@@ -417,13 +442,22 @@ export default function App() {
       }
       canonical.href = canonicalUrl;
 
-      let ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
-      if (!ogUrl) {
-        ogUrl = document.createElement('meta');
-        ogUrl.setAttribute('property', 'og:url');
-        document.head.appendChild(ogUrl);
-      }
-      ogUrl.content = canonicalUrl;
+      const setMetaTag = (attr: 'name' | 'property', key: string, value: string) => {
+        let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+        if (!el) {
+          el = document.createElement('meta');
+          el.setAttribute(attr, key);
+          document.head.appendChild(el);
+        }
+        el.content = value;
+      };
+
+      setMetaTag('name', 'description', meta.description);
+      setMetaTag('property', 'og:url', canonicalUrl);
+      setMetaTag('property', 'og:title', meta.title);
+      setMetaTag('property', 'og:description', meta.description);
+      setMetaTag('name', 'twitter:title', meta.title);
+      setMetaTag('name', 'twitter:description', meta.description);
     } catch {
       // Ignore DOM head restrictions
     }
@@ -860,9 +894,12 @@ export default function App() {
                 PROMILIA <span className="text-[#F4DA8E]">ARCHIVE</span>
               </strong>
               <span className="ml-2 text-[#B4CCF0]">
-                — 비공식 팬 커뮤니티 전략 서고 (공식 사이트가 아닙니다).
+                — 아주르 프로밀리아(아주프로 · Azur Promilia) 비공식 팬 전략 아카이브 (공식 사이트가 아닙니다).
               </span>
             </div>
+            <p className="text-[#9AB7E0]">
+              프로밀리아 아카이브 · 24인 캐릭터 티어표 · 파티 조합 측정 · 216종 키보(Kibo) 도감 및 인자 공방 · 최신 패치·이슈 정리
+            </p>
             <p className="text-[#8DAAD6]">
               게임 관련 이미지·데이터의 저작권은 원 저작권자인 © Manjuu Co., Ltd. &amp; NEXON
               Korea Corp.에 있습니다.
