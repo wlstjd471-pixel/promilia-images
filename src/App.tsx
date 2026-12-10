@@ -56,6 +56,7 @@ import {
   DEFAULT_BANNERS,
   buildBestSlotsForCharacter,
   getDynamicDuos,
+  normalizeGoogleSheetCsvUrl,
   parseGoogleSheetCsv,
 } from './utils/partyEngine';
 
@@ -283,11 +284,11 @@ export default function App() {
         }
       }
 
-      // 3. Shared Media Asset CDN URLs (1-hour TTL)
+      // 3. Shared Media Asset CDN URLs (2-min TTL; always fresh for admin)
       const hasCachedImages =
         Object.keys(media.images).length > 0 || media.banners.some((b) => Boolean(b.url));
       const mediaFresh = hasCachedImages && isCacheFresh(meta.mediaFetchedAt, MEDIA_CACHE_TTL_MS, now);
-      if (forceRefresh || !mediaFresh) {
+      if (forceRefresh || isAdmin || !mediaFresh) {
         const res = await fetchMediaAssetsOnce();
         if (cancelled) return;
         if (res.status === 'ok') {
@@ -385,22 +386,34 @@ export default function App() {
   useEffect(() => {
     if (!activeSheetUrl) return;
     let cancelled = false;
-    fetch(activeSheetUrl, { cache: 'no-store' })
-      .then((res) => (res.ok ? res.text() : Promise.reject()))
-      .then((text) => {
-        if (cancelled) return;
-        const parsed = parseGoogleSheetCsv(text);
-        if (parsed.count > 0) {
-          setMedia((prev) => ({
-            ...prev,
-            banners: prev.banners.map((b, i) =>
-              parsed.banners[i] ? { ...b, url: parsed.banners[i] } : b
-            ),
-            images: { ...prev.images, ...parsed.images },
-          }));
+    const { primaryUrl, fallbackUrl } = normalizeGoogleSheetCsvUrl(activeSheetUrl);
+
+    const loadCsv = async () => {
+      const urls = fallbackUrl ? [primaryUrl, fallbackUrl] : [primaryUrl];
+      for (const candidateUrl of urls) {
+        try {
+          const res = await fetch(candidateUrl, { cache: 'no-store' });
+          if (!res.ok) continue;
+          const text = await res.text();
+          if (cancelled) return;
+          const parsed = parseGoogleSheetCsv(text);
+          if (!parsed.isHtml && parsed.count > 0) {
+            setMedia((prev) => ({
+              ...prev,
+              banners: prev.banners.map((b, i) =>
+                parsed.banners[i] ? { ...b, url: parsed.banners[i] } : b
+              ),
+              images: { ...prev.images, ...parsed.images },
+            }));
+            return;
+          }
+        } catch {
+          // Try next fallback URL
         }
-      })
-      .catch(() => {});
+      }
+    };
+
+    void loadCsv();
     return () => {
       cancelled = true;
     };

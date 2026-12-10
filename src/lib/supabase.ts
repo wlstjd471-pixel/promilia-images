@@ -448,7 +448,7 @@ export function compressImageToWebpBlob(
   file: File,
   maxWidth: number,
   quality = 0.82
-): Promise<Blob> {
+): Promise<{ blob: Blob; contentType: string; ext: string }> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -460,17 +460,36 @@ export function compressImageToWebpBlob(
         canvas.height = Math.max(1, Math.round(img.height * scale));
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          reject(new Error('이미지 캔버스를 초기화할 수 없습니다.'));
+          resolve({
+            blob: file,
+            contentType: file.type || 'image/png',
+            ext: file.type === 'image/jpeg' ? 'jpg' : 'png',
+          });
           return;
         }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         canvas.toBlob(
-          (blob) => {
-            if (!blob) {
-              reject(new Error('WebP 이미지 변환에 실패했습니다.'));
+          (webpBlob) => {
+            if (webpBlob && webpBlob.size > 0) {
+              resolve({ blob: webpBlob, contentType: 'image/webp', ext: 'webp' });
               return;
             }
-            resolve(blob);
+            // Fallback to JPEG if browser lacks WebP encoder
+            canvas.toBlob(
+              (jpegBlob) => {
+                if (jpegBlob && jpegBlob.size > 0) {
+                  resolve({ blob: jpegBlob, contentType: 'image/jpeg', ext: 'jpg' });
+                } else {
+                  resolve({
+                    blob: file,
+                    contentType: file.type || 'image/png',
+                    ext: file.type === 'image/jpeg' ? 'jpg' : 'png',
+                  });
+                }
+              },
+              'image/jpeg',
+              quality
+            );
           },
           'image/webp',
           quality
@@ -484,6 +503,11 @@ export function compressImageToWebpBlob(
   });
 }
 
+function isSupportedImageFile(file: File): boolean {
+  if (file.type && file.type.startsWith('image/')) return true;
+  return /\.(png|jpe?g|webp|gif|avif|bmp)$/i.test(file.name || '');
+}
+
 export async function uploadMediaFileToSupabase(
   assetKey: string,
   kind: 'banner' | 'char' | 'kibo',
@@ -494,19 +518,19 @@ export async function uploadMediaFileToSupabase(
   const uid = userRes.user?.id;
   if (!uid) throw new Error('관리자 로그인이 필요합니다.');
 
-  if (!file.type.startsWith('image/')) {
+  if (!isSupportedImageFile(file)) {
     throw new Error('이미지 파일(PNG, JPG, WebP, GIF)만 업로드할 수 있습니다.');
   }
 
   const maxWidth = kind === 'banner' ? 1280 : 640;
   const quality = kind === 'banner' ? 0.8 : 0.84;
-  const webpBlob = await compressImageToWebpBlob(file, maxWidth, quality);
-  const storagePath = toStoragePath(assetKey, kind);
+  const encoded = await compressImageToWebpBlob(file, maxWidth, quality);
+  const storagePath = toStoragePath(assetKey, kind).replace(/\.webp$/i, `.${encoded.ext}`);
 
   const { error: uploadErr } = await supabase.storage
     .from(SUPABASE_MEDIA_BUCKET)
-    .upload(storagePath, webpBlob, {
-      contentType: 'image/webp',
+    .upload(storagePath, encoded.blob, {
+      contentType: encoded.contentType,
       cacheControl: '31536000',
       upsert: true,
     });
@@ -582,4 +606,63 @@ export async function saveMediaAssetUrlToCloud(
   if (error) {
     throw new Error(`이미지 주소 저장 실패: ${error.message}`);
   }
+}
+
+export interface MediaAssetBatchItem {
+  assetKey: string;
+  kind: 'banner' | 'char' | 'kibo';
+  url: string;
+}
+
+/**
+ * Batch-upserts synced image URLs (e.g. from Google Sheet CSV) into Supabase `media_assets`
+ * so all visitors load every character/kibo/banner immediately from DB without relying on client-side Google Sheets fetches.
+ */
+export async function saveMediaAssetUrlsBatchToCloud(
+  items: MediaAssetBatchItem[]
+): Promise<number> {
+  if (!supabase) throw new Error('Supabase가 연결되지 않았습니다.');
+  const { data: userRes } = await supabase.auth.getUser();
+  const uid = userRes.user?.id;
+  if (!uid) throw new Error('관리자 로그인이 필요합니다.');
+
+  const nowIso = new Date().toISOString();
+  const deduped = new Map<string, {
+    asset_key: string;
+    kind: 'banner' | 'char' | 'kibo';
+    url: string;
+    is_public: boolean;
+    updated_by: string;
+    updated_at: string;
+  }>();
+
+  for (const item of items) {
+    const key = clampStr(item.assetKey, 80);
+    const safeUrl = sanitizeHttpUrl(item.url);
+    if (!key || !safeUrl) continue;
+    deduped.set(key, {
+      asset_key: key,
+      kind: item.kind,
+      url: safeUrl,
+      is_public: true,
+      updated_by: uid,
+      updated_at: nowIso,
+    });
+  }
+
+  const rows = Array.from(deduped.values());
+  if (rows.length === 0) return 0;
+
+  // Upsert in chunks of 100 to stay well within payload limits
+  for (let i = 0; i < rows.length; i += 100) {
+    const chunk = rows.slice(i, i + 100);
+    const { error } = await supabase
+      .from('media_assets')
+      .upsert(chunk, { onConflict: 'asset_key' });
+    if (error) {
+      throw new Error(`클라우드 이미지 일괄 저장 실패: ${error.message}`);
+    }
+  }
+
+  return rows.length;
 }

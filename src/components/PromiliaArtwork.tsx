@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ELEMENTS } from '../data/elements';
 import type { Character, ElementAttr, Kibo } from '../types/promilia';
-import { normalizeImageUrl } from '../utils/partyEngine';
+import { getGoogleDriveFallbackUrl, normalizeImageUrl } from '../utils/partyEngine';
 
 interface FireflyParticle {
   id: number;
@@ -219,9 +219,20 @@ export function ElementLabel({
  *   (NO medieval castle/fantasy artwork) so the drifting fireflies shine and user illustrations drop in cleanly.
  */
 export function HeroObservatoryArtwork({ customUrl }: { customUrl?: string }) {
-  const [imgFailed, setImgFailed] = useState(false);
+  const [stage, setStage] = useState<'primary' | 'fallback' | 'failed'>('primary');
   const resolved = normalizeImageUrl(customUrl || '');
-  const src = !imgFailed ? resolved : '';
+  const fallback = getGoogleDriveFallbackUrl(customUrl || '');
+
+  useEffect(() => {
+    setStage('primary');
+  }, [resolved]);
+
+  const src =
+    stage === 'primary'
+      ? resolved
+      : stage === 'fallback' && fallback && fallback !== resolved
+        ? fallback
+        : '';
 
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
@@ -230,7 +241,13 @@ export function HeroObservatoryArtwork({ customUrl }: { customUrl?: string }) {
           src={src}
           alt="아주르 프로밀리아 메인 배너 일러스트"
           referrerPolicy="no-referrer"
-          onError={() => setImgFailed(true)}
+          onError={() => {
+            if (stage === 'primary' && fallback && fallback !== resolved) {
+              setStage('fallback');
+            } else {
+              setStage('failed');
+            }
+          }}
           className="w-full h-full object-cover object-center scale-[1.01]"
         />
       ) : (
@@ -300,9 +317,20 @@ export function PortalArtwork({
   customUrl?: string;
   alt: string;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [stage, setStage] = useState<'primary' | 'fallback' | 'failed'>('primary');
   const resolved = normalizeImageUrl(customUrl || '');
-  const src = !failed ? resolved : '';
+  const fallback = getGoogleDriveFallbackUrl(customUrl || '');
+
+  useEffect(() => {
+    setStage('primary');
+  }, [resolved]);
+
+  const src =
+    stage === 'primary'
+      ? resolved
+      : stage === 'fallback' && fallback && fallback !== resolved
+        ? fallback
+        : '';
 
   const emptyCanvases = [
     // 0: Party Builder — Warm Peach-Gold Starlight
@@ -323,7 +351,13 @@ export function PortalArtwork({
         src={src}
         alt={alt}
         referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
+        onError={() => {
+          if (stage === 'primary' && fallback && fallback !== resolved) {
+            setStage('fallback');
+          } else {
+            setStage('failed');
+          }
+        }}
         className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045]"
       />
     );
@@ -385,16 +419,34 @@ export function ArchivalPortrait({
   variant?: 'card' | 'thumb' | 'hero';
   hideSubtitle?: boolean;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [stage, setStage] = useState<'primary' | 'fallback' | 'failed'>('primary');
   const resolved = normalizeImageUrl(imageUrl || '');
+  const fallback = getGoogleDriveFallbackUrl(imageUrl || '');
 
-  if (resolved && !failed) {
+  useEffect(() => {
+    setStage('primary');
+  }, [resolved]);
+
+  const src =
+    stage === 'primary'
+      ? resolved
+      : stage === 'fallback' && fallback && fallback !== resolved
+        ? fallback
+        : '';
+
+  if (src) {
     return (
       <img
-        src={resolved}
+        src={src}
         alt={item.name}
         referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
+        onError={() => {
+          if (stage === 'primary' && fallback && fallback !== resolved) {
+            setStage('fallback');
+          } else {
+            setStage('failed');
+          }
+        }}
         className="w-full h-full object-cover object-top block"
       />
     );

@@ -39,53 +39,403 @@ export const DEFAULT_BANNERS: BannerSlot[] = [
   { id: 5, key: 'banner:5', title: '하단 4 · 1~5파티 자동 편성', url: '' },
 ];
 
-export function normalizeImageUrl(raw: string | null | undefined): string {
-  if (!raw || typeof raw !== 'string') return '';
-  const t = raw.trim();
-  if (!t) return '';
-  if (t.startsWith('data:image/')) return t;
+export function extractGoogleDriveFileId(raw: string | null | undefined): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const t = raw.trim().replace(/^["']+|["']+$/g, '');
+  if (!t) return null;
   const regs = [
-    /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/,
-    /drive\.google\.com\/open\?[^#]*id=([a-zA-Z0-9_-]+)/,
-    /drive\.google\.com\/uc\?[^#]*id=([a-zA-Z0-9_-]+)/,
-    /drive\.google\.com\/thumbnail\?[^#]*id=([a-zA-Z0-9_-]+)/,
+    /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]{4,})/,
+    /drive\.google\.com\/open\?[^#]*\bid=([a-zA-Z0-9_-]{4,})/,
+    /drive\.google\.com\/uc\?[^#]*\bid=([a-zA-Z0-9_-]{4,})/,
+    /drive\.google\.com\/thumbnail\?[^#]*\bid=([a-zA-Z0-9_-]{4,})/,
+    /drive\.usercontent\.google\.com\/download\?[^#]*\bid=([a-zA-Z0-9_-]{4,})/,
+    /drive\.usercontent\.google\.com\/[^?]*\?[^#]*\bid=([a-zA-Z0-9_-]{4,})/,
+    /docs\.google\.com\/uc\?[^#]*\bid=([a-zA-Z0-9_-]{4,})/,
+    /lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]{4,})/,
   ];
   for (let i = 0; i < regs.length; i++) {
     const m = t.match(regs[i]);
-    if (m) return `https://lh3.googleusercontent.com/d/${m[1]}`;
+    if (m) return m[1];
   }
+  return null;
+}
+
+export function normalizeImageUrl(raw: string | null | undefined): string {
+  if (!raw || typeof raw !== 'string') return '';
+  const t = raw.trim().replace(/^["']+|["']+$/g, '');
+  if (!t) return '';
+  if (t.startsWith('data:image/')) return t;
+  const driveId = extractGoogleDriveFileId(t);
+  if (driveId) return `https://lh3.googleusercontent.com/d/${driveId}`;
   return t;
 }
 
-export function parseGoogleSheetCsv(csvText: string): {
+/** Secondary Google Drive thumbnail endpoint used as automatic fallback when lh3 fails or throttles */
+export function getGoogleDriveFallbackUrl(raw: string | null | undefined): string {
+  const driveId = extractGoogleDriveFileId(raw);
+  if (!driveId) return '';
+  return `https://drive.google.com/thumbnail?id=${driveId}&sz=w1000`;
+}
+
+/**
+ * Converts standard Google Sheets share/edit URLs into direct CSV export URLs.
+ * Already-published `pub?output=csv` or `export?format=csv` or `gviz/tq?tqx=out:csv` URLs are preserved.
+ */
+export function normalizeGoogleSheetCsvUrl(raw: string): {
+  primaryUrl: string;
+  fallbackUrl: string | null;
+  wasConverted: boolean;
+} {
+  const t = String(raw ?? '').trim().replace(/^["']+|["']+$/g, '');
+  if (!t) return { primaryUrl: '', fallbackUrl: null, wasConverted: false };
+
+  // Already a published CSV or CSV export link
+  if (
+    /[?&]output=csv\b/i.test(t) ||
+    /[?&]format=csv\b/i.test(t) ||
+    /tqx=out:csv/i.test(t)
+  ) {
+    return { primaryUrl: t, fallbackUrl: null, wasConverted: false };
+  }
+
+  // Standard Google Sheets link: https://docs.google.com/spreadsheets/d/{SHEET_ID}/edit?gid={GID}#gid={GID}
+  const sheetMatch = t.match(/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/i);
+  if (sheetMatch && !/\/d\/e\//i.test(t)) {
+    const sheetId = sheetMatch[1];
+    const gidMatch = t.match(/[?#&]gid=(\d+)/i);
+    const gidParam = gidMatch ? `&gid=${gidMatch[1]}` : '';
+    const exportUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=csv${gidParam}`;
+    const gvizUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv${gidParam}`;
+    return { primaryUrl: exportUrl, fallbackUrl: gvizUrl, wasConverted: true };
+  }
+
+  // Published Google Sheets HTML link: .../d/e/{PUB_ID}/pubhtml
+  if (/docs\.google\.com\/spreadsheets\/d\/e\/[a-zA-Z0-9_-]+\/pubhtml/i.test(t)) {
+    const csvUrl = t.replace(/\/pubhtml(\?.*)?$/i, (_all, q) => {
+      if (!q) return '/pub?output=csv';
+      return `/pub${q}&output=csv`;
+    });
+    return { primaryUrl: csvUrl, fallbackUrl: null, wasConverted: true };
+  }
+
+  return { primaryUrl: t, fallbackUrl: null, wasConverted: false };
+}
+
+export function isHtmlDocumentText(text: string): boolean {
+  const head = String(text ?? '').replace(/^\uFEFF/, '').trimStart().slice(0, 300).toLowerCase();
+  return (
+    head.startsWith('<!doctype html') ||
+    head.startsWith('<html') ||
+    head.includes('<head>') ||
+    head.includes('accounts.google.com')
+  );
+}
+
+const CHAR_NAME_ALIASES: Record<string, string> = {
+  치요: 'chiyo',
+  미나모토치요: 'chiyo',
+  주인공: 'starborn',
+  별의아이: 'starborn',
+  한유유: 'hanyoyo',
+  아나이스: 'anais',
+  카시벨: 'cassibell',
+  루르카: 'luruka',
+  메사: 'metsa',
+  도산: 'dosansook',
+};
+
+function normalizeLookupToken(raw: string): string {
+  return String(raw ?? '')
+    .normalize('NFC')
+    .trim()
+    .replace(/\s+/g, '')
+    .toLowerCase();
+}
+
+/**
+ * Resolves any user-friendly key (`char:dosansook`, `dosansook`, `도산소옥`, `치요`,
+ * `kibo:171`, `171`, `팬텀플라이`, `banner:1`, `배너1`, `배경01`) into canonical asset keys.
+ */
+export function resolveAssetKey(
+  rawKey: string
+): { assetKey: string; kind: 'banner' | 'char' | 'kibo'; bannerIdx?: number } | null {
+  const nfc = String(rawKey ?? '').normalize('NFC').trim();
+  if (!nfc) return null;
+
+  // 1. Banner keys: banner:1..5, banner1..5, 배너1..5, 배경01..05
+  const bm = nfc.match(/^(?:banner\s*:?\s*|배너\s*:?\s*|배경\s*:?\s*)0?([1-5])$/i);
+  if (bm) {
+    const num = Number(bm[1]);
+    return { assetKey: `banner:${num}`, kind: 'banner', bannerIdx: num - 1 };
+  }
+
+  // 2. Explicit char:<token>
+  const explicitChar = nfc.match(/^char\s*:\s*(.+)$/i);
+  if (explicitChar) {
+    const inner = normalizeLookupToken(explicitChar[1]);
+    const aliasId = CHAR_NAME_ALIASES[inner];
+    const found = CHARACTERS.find(
+      (c) =>
+        c.id.toLowerCase() === inner ||
+        c.id.toLowerCase() === aliasId ||
+        normalizeLookupToken(c.name) === inner
+    );
+    if (found) return { assetKey: `char:${found.id}`, kind: 'char' };
+    if (/^[a-z0-9_-]{2,40}$/i.test(explicitChar[1].trim())) {
+      return { assetKey: `char:${explicitChar[1].trim().toLowerCase()}`, kind: 'char' };
+    }
+    return null;
+  }
+
+  // 3. Explicit kibo:<token>
+  const explicitKibo = nfc.match(/^kibo\s*:\s*(.+)$/i);
+  if (explicitKibo) {
+    const innerRaw = explicitKibo[1].trim().toUpperCase();
+    const innerStripped = innerRaw.replace(/^0+(?=\d)/, '');
+    const innerNorm = normalizeLookupToken(explicitKibo[1]);
+    const found = KIBOS.find(
+      (k) =>
+        k.code.toUpperCase() === innerRaw ||
+        k.code.toUpperCase().replace(/^0+(?=\d)/, '') === innerStripped ||
+        normalizeLookupToken(k.name) === innerNorm
+    );
+    if (found) return { assetKey: `kibo:${found.code}`, kind: 'kibo' };
+    if (/^[0-9]{1,3}[A-Z]?$/i.test(innerRaw)) {
+      return { assetKey: `kibo:${innerRaw}`, kind: 'kibo' };
+    }
+    return null;
+  }
+
+  // 4. Bare character ID, Korean name, or common alias
+  const token = normalizeLookupToken(nfc);
+  if (CHAR_NAME_ALIASES[token]) {
+    return { assetKey: `char:${CHAR_NAME_ALIASES[token]}`, kind: 'char' };
+  }
+  const bareChar = CHARACTERS.find(
+    (c) => c.id.toLowerCase() === token || normalizeLookupToken(c.name) === token
+  );
+  if (bareChar) {
+    return { assetKey: `char:${bareChar.id}`, kind: 'char' };
+  }
+
+  // 5. Bare Kibo code (171, 062, 62, 200A) or Korean Kibo name
+  const upperRaw = nfc.replace(/^#/, '').trim().toUpperCase();
+  const upperNoZero = upperRaw.replace(/^0+(?=\d)/, '');
+  const bareKibo = KIBOS.find(
+    (k) =>
+      k.code.toUpperCase() === upperRaw ||
+      k.code.toUpperCase().replace(/^0+(?=\d)/, '') === upperNoZero ||
+      normalizeLookupToken(k.name) === token
+  );
+  if (bareKibo) {
+    return { assetKey: `kibo:${bareKibo.code}`, kind: 'kibo' };
+  }
+
+  return null;
+}
+
+/** Matches an uploaded image filename (macOS NFD or Windows NFC safe) to a character or kibo asset */
+export function matchIllustFilename(
+  filename: string
+): { assetKey: string; kind: 'char' | 'kibo'; label: string } | null {
+  const stem = String(filename ?? '')
+    .normalize('NFC')
+    .replace(/\.[a-z0-9]+$/i, '')
+    .trim();
+  if (!stem) return null;
+
+  // Direct exact key/name resolution first
+  const exact = resolveAssetKey(stem);
+  if (exact && exact.kind !== 'banner') {
+    const label =
+      exact.kind === 'char'
+        ? CHARACTERS.find((c) => `char:${c.id}` === exact.assetKey)?.name || exact.assetKey
+        : KIBOS.find((k) => `kibo:${k.code}` === exact.assetKey)?.name || exact.assetKey;
+    return { assetKey: exact.assetKey, kind: exact.kind, label };
+  }
+
+  const compact = normalizeLookupToken(stem);
+
+  // Check aliases first (e.g. 치요_일러.png)
+  for (const [alias, id] of Object.entries(CHAR_NAME_ALIASES)) {
+    if (compact.includes(alias)) {
+      const c = CHARACTERS.find((x) => x.id === id);
+      if (c) return { assetKey: `char:${c.id}`, kind: 'char', label: c.name };
+    }
+  }
+
+  // Substring match against characters (prefer longer name/id matches first to avoid accidental collisions)
+  const sortedChars = [...CHARACTERS].sort((a, b) => b.name.length - a.name.length);
+  for (const c of sortedChars) {
+    const cName = normalizeLookupToken(c.name);
+    if (compact.includes(cName) || compact.includes(c.id.toLowerCase())) {
+      return { assetKey: `char:${c.id}`, kind: 'char', label: c.name };
+    }
+  }
+
+  // Kibo exact code token (e.g. kibo_171.png, 062.webp, 200A.png) or Kibo Korean name
+  const codeMatch = stem.match(/(?:^|[^0-9A-Za-z])(\d{1,3}[A-Za-z]?)(?:$|[^0-9A-Za-z])/);
+  if (codeMatch) {
+    const rawCode = codeMatch[1].toUpperCase();
+    const noZero = rawCode.replace(/^0+(?=\d)/, '');
+    const kByCode = KIBOS.find(
+      (k) =>
+        k.code.toUpperCase() === rawCode ||
+        k.code.toUpperCase().replace(/^0+(?=\d)/, '') === noZero
+    );
+    if (kByCode) return { assetKey: `kibo:${kByCode.code}`, kind: 'kibo', label: kByCode.name };
+  }
+
+  const sortedKibos = [...KIBOS].sort((a, b) => b.name.length - a.name.length);
+  for (const k of sortedKibos) {
+    const kName = normalizeLookupToken(k.name);
+    if (kName.length >= 2 && compact.includes(kName)) {
+      return { assetKey: `kibo:${k.code}`, kind: 'kibo', label: k.name };
+    }
+  }
+
+  return null;
+}
+
+function splitCsvRow(line: string): string[] {
+  // Support TSV (tab-separated) or standard CSV with quoted commas
+  const delimiter = line.includes('\t') && !line.includes(',') ? '\t' : ',';
+  const cells: string[] = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === delimiter && !inQuotes) {
+      cells.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+function isLikelyImageUrl(val: string): boolean {
+  const t = val.trim();
+  return /^https?:\/\/\S+/i.test(t) || t.startsWith('data:image/');
+}
+
+export interface ParsedSheetResult {
   banners: Record<number, string>;
   images: Record<string, string>;
   count: number;
-} {
+  skippedCount: number;
+  skippedSamples: string[];
+  folderLinkCount: number;
+  isHtml: boolean;
+}
+
+export function parseGoogleSheetCsv(csvText: string): ParsedSheetResult {
+  if (isHtmlDocumentText(csvText)) {
+    return {
+      banners: {},
+      images: {},
+      count: 0,
+      skippedCount: 0,
+      skippedSamples: [],
+      folderLinkCount: 0,
+      isHtml: true,
+    };
+  }
+
   const clean = csvText.replace(/^\uFEFF/, '');
   const lines = clean.split(/\r?\n/);
   const banners: Record<number, string> = {};
   const images: Record<string, string> = {};
+  const skippedSamples: string[] = [];
   let count = 0;
+  let skippedCount = 0;
+  let folderLinkCount = 0;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) continue;
-    const m = line.match(/^(?:"([^"]*)"|([^,\t]*))[,\t]\s*(?:"([^"]*)"|(.*))$/);
-    if (!m) continue;
-    const k = (m[1] !== undefined ? m[1] : m[2] || '').trim();
-    const v = normalizeImageUrl(m[3] !== undefined ? m[3] : m[4] || '');
-    if (!k || k.toLowerCase() === 'key' || !v) continue;
-    const bm = k.match(/^banner:([1-5])$/i);
-    if (bm) {
-      banners[Number(bm[1]) - 1] = v;
+    const cells = splitCsvRow(line);
+    if (cells.length < 2) continue;
+
+    // Skip obvious header rows (key,url / 키,링크 / 이름,키,주소)
+    const firstLower = cells[0].toLowerCase().trim();
+    const secondLower = cells[1].toLowerCase().trim();
+    if (
+      (firstLower === 'key' || firstLower === '키' || firstLower === '이름' || firstLower === '캐릭터' || firstLower === '구분') &&
+      (secondLower === 'url' || secondLower === 'link' || secondLower === '링크' || secondLower === 'key' || secondLower === '키' || secondLower === '주소' || secondLower === '이미지')
+    ) {
+      continue;
+    }
+
+    // Find the URL cell (works for 2-column [key, url] AND 3-column [name, key, url] or [key, url, note])
+    const urlIdx = cells.findIndex((c) => isLikelyImageUrl(c));
+    if (urlIdx < 0) continue;
+
+    const rawUrl = cells[urlIdx];
+    if (/drive\.google\.com\/drive\/folders\//i.test(rawUrl)) {
+      folderLinkCount++;
+      skippedCount++;
+      if (skippedSamples.length < 5) skippedSamples.push(`${cells[0]} (폴더 링크 불가)`);
+      continue;
+    }
+
+    const normalizedUrl = normalizeImageUrl(rawUrl);
+    if (!normalizedUrl) continue;
+
+    // Resolve key from non-URL cells (prefer explicit char:/kibo:/banner: key first, then Korean name/bare ID)
+    const candidateCells = cells.filter((_, idx) => idx !== urlIdx && Boolean(cells[idx]));
+    let resolved: ReturnType<typeof resolveAssetKey> = null;
+
+    // Pass 1: check explicit prefixed keys (char:, kibo:, banner:)
+    for (const cand of candidateCells) {
+      if (/^(char|kibo|banner)\s*:/i.test(cand)) {
+        resolved = resolveAssetKey(cand);
+        if (resolved) break;
+      }
+    }
+    // Pass 2: check bare IDs / Korean names / banner labels
+    if (!resolved) {
+      for (const cand of candidateCells) {
+        resolved = resolveAssetKey(cand);
+        if (resolved) break;
+      }
+    }
+
+    if (!resolved) {
+      skippedCount++;
+      if (skippedSamples.length < 5 && candidateCells[0]) {
+        skippedSamples.push(candidateCells[0]);
+      }
+      continue;
+    }
+
+    if (resolved.kind === 'banner' && resolved.bannerIdx !== undefined) {
+      banners[resolved.bannerIdx] = normalizedUrl;
       count++;
     } else {
-      images[k] = v;
+      images[resolved.assetKey] = normalizedUrl;
       count++;
     }
   }
-  return { banners, images, count };
+
+  return {
+    banners,
+    images,
+    count,
+    skippedCount,
+    skippedSamples,
+    folderLinkCount,
+    isHtml: false,
+  };
 }
 
 export function verifyAdminPassword(val: string): boolean {

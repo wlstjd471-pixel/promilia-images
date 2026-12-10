@@ -1,8 +1,8 @@
 import type { NewsPost, SiteContent } from '../types/promilia';
 
-export const SITE_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-export const NEWS_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-export const MEDIA_CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour (CDN URLs are tiny & fast)
+export const SITE_CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutes
+export const NEWS_CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutes
+export const MEDIA_CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes (keeps newly uploaded/synced portraits fresh)
 
 export const LS_SYNC_META = 'promilia_supabase_sync_meta_v1';
 export const LS_SITE_CACHE = 'promilia_supabase_site_cache_v1';

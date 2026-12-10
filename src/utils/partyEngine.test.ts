@@ -8,8 +8,12 @@ import {
   buildSolverParties,
   evaluateParty,
   evaluateSupportForMainDealer,
+  getGoogleDriveFallbackUrl,
+  matchIllustFilename,
+  normalizeGoogleSheetCsvUrl,
   normalizeImageUrl,
   parseGoogleSheetCsv,
+  resolveAssetKey,
   validateAcquiredGeneSlot,
 } from './partyEngine';
 import type { AcquiredSlot } from '../types/promilia';
@@ -236,15 +240,98 @@ test('validateAcquiredGeneSlot permits same-name different-grade stacking and bl
   assert.equal(blocked.ok, false);
 });
 
-test('normalizeImageUrl converts Google Drive URLs and parseGoogleSheetCsv parses rows', () => {
+test('normalizeImageUrl & getGoogleDriveFallbackUrl handle Drive variants cleanly', () => {
   assert.equal(
     normalizeImageUrl('https://drive.google.com/file/d/AbC_123-xyZ/view?usp=sharing'),
     'https://lh3.googleusercontent.com/d/AbC_123-xyZ'
   );
-  const parsed = parseGoogleSheetCsv(
-    'key,url\nbanner:1,https://drive.google.com/file/d/FILE1/view\nchar:dosansook,https://example.com/d.webp'
+  assert.equal(
+    normalizeImageUrl('https://drive.usercontent.google.com/download?id=DriveFile9988&export=view'),
+    'https://lh3.googleusercontent.com/d/DriveFile9988'
   );
-  assert.equal(parsed.count, 2);
+  assert.equal(
+    getGoogleDriveFallbackUrl('https://drive.google.com/file/d/AbC_123-xyZ/view'),
+    'https://drive.google.com/thumbnail?id=AbC_123-xyZ&sz=w1000'
+  );
+});
+
+test('normalizeGoogleSheetCsvUrl auto-converts standard edit & pubhtml links to CSV', () => {
+  const editRes = normalizeGoogleSheetCsvUrl(
+    'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQr/edit?gid=456#gid=456'
+  );
+  assert.equal(editRes.wasConverted, true);
+  assert.equal(
+    editRes.primaryUrl,
+    'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQr/export?format=csv&gid=456'
+  );
+  assert.equal(
+    editRes.fallbackUrl,
+    'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQr/gviz/tq?tqx=out:csv&gid=456'
+  );
+
+  const pubHtmlRes = normalizeGoogleSheetCsvUrl(
+    'https://docs.google.com/spreadsheets/d/e/2PACX-1vTestPubId/pubhtml'
+  );
+  assert.equal(pubHtmlRes.wasConverted, true);
+  assert.equal(
+    pubHtmlRes.primaryUrl,
+    'https://docs.google.com/spreadsheets/d/e/2PACX-1vTestPubId/pub?output=csv'
+  );
+
+  const csvRes = normalizeGoogleSheetCsvUrl(
+    'https://docs.google.com/spreadsheets/d/e/2PACX-1vTestPubId/pub?output=csv'
+  );
+  assert.equal(csvRes.wasConverted, false);
+});
+
+test('parseGoogleSheetCsv resolves Korean names, bare IDs, 3-column sheets, and detects HTML/folder links', () => {
+  const csv = [
+    '\uFEFF이름,key,링크,비고',
+    '배경01,banner:1,https://drive.google.com/file/d/FILE1/view,메인',
+    '도산소옥,,https://example.com/dosan.webp,"바람,빛 딜러"',
+    '치요,https://example.com/chiyo.png',
+    'ruby,https://example.com/ruby.png,메모',
+    '171,https://example.com/kibo171.webp',
+    '62,https://example.com/kibo062.webp',
+    '배너2,https://example.com/b2.jpg',
+    '루비폴더,https://drive.google.com/drive/folders/1234567890',
+  ].join('\n');
+
+  const parsed = parseGoogleSheetCsv(csv);
+  assert.equal(parsed.isHtml, false);
+  assert.equal(parsed.count, 7);
+  assert.equal(parsed.folderLinkCount, 1);
   assert.equal(parsed.banners[0], 'https://lh3.googleusercontent.com/d/FILE1');
-  assert.equal(parsed.images['char:dosansook'], 'https://example.com/d.webp');
+  assert.equal(parsed.banners[1], 'https://example.com/b2.jpg');
+  assert.equal(parsed.images['char:dosansook'], 'https://example.com/dosan.webp');
+  assert.equal(parsed.images['char:chiyo'], 'https://example.com/chiyo.png');
+  assert.equal(parsed.images['char:ruby'], 'https://example.com/ruby.png');
+  assert.equal(parsed.images['kibo:171'], 'https://example.com/kibo171.webp');
+  assert.equal(parsed.images['kibo:062'], 'https://example.com/kibo062.webp');
+
+  const htmlParsed = parseGoogleSheetCsv('<!DOCTYPE html><html><head><title>Sign in</title></head></html>');
+  assert.equal(htmlParsed.isHtml, true);
+  assert.equal(htmlParsed.count, 0);
+});
+
+test('resolveAssetKey and matchIllustFilename handle macOS NFD Korean filenames and Kibo codes', () => {
+  assert.equal(resolveAssetKey('도산소옥'.normalize('NFD'))?.assetKey, 'char:dosansook');
+  assert.equal(resolveAssetKey('미나모토 치요'.normalize('NFD'))?.assetKey, 'char:chiyo');
+  assert.equal(resolveAssetKey('배경03'.normalize('NFD'))?.assetKey, 'banner:3');
+
+  const nfdChar = matchIllustFilename('도산소옥_초상화.png'.normalize('NFD'));
+  assert.equal(nfdChar?.assetKey, 'char:dosansook');
+  assert.equal(nfdChar?.kind, 'char');
+
+  const nfdAlias = matchIllustFilename('치요.webp'.normalize('NFD'));
+  assert.equal(nfdAlias?.assetKey, 'char:chiyo');
+
+  const kiboNum = matchIllustFilename('171.webp');
+  assert.equal(kiboNum?.assetKey, 'kibo:171');
+  assert.equal(kiboNum?.kind, 'kibo');
+
+  const kiboZero = matchIllustFilename('62_악소로드.png'.normalize('NFD'));
+  assert.equal(kiboZero?.assetKey, 'kibo:062');
+
+  assert.equal(matchIllustFilename('unrelated_photo.jpg'), null);
 });

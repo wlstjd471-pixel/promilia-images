@@ -34,9 +34,11 @@ import {
 import {
   type AdminUser,
   BOOTSTRAPPED_ADMIN_EMAIL,
+  type MediaAssetBatchItem,
   deleteNewsPostFromCloud,
   isSupabaseConfigured,
   saveMediaAssetUrlToCloud,
+  saveMediaAssetUrlsBatchToCloud,
   saveNewsPostToCloud,
   saveSiteContentToCloud,
   signInAdminWithEmail,
@@ -44,9 +46,12 @@ import {
   signOutAdmin,
   uploadMediaFileToSupabase,
 } from '../lib/supabase';
+import { clearSyncMeta } from '../lib/cacheStore';
 import type { MediaStore, NewsCategory, NewsPost, SiteContent } from '../types/promilia';
 import {
   DEFAULT_BANNERS,
+  matchIllustFilename,
+  normalizeGoogleSheetCsvUrl,
   normalizeImageUrl,
   parseGoogleSheetCsv,
 } from '../utils/partyEngine';
@@ -167,6 +172,11 @@ export function AdminStudioModal({
   // Tab 4: Sheet sync state
   const [sheetUrl, setSheetUrl] = useState(siteContent.sheetCsvUrl || media.googleSheetCsvUrl || '');
   const [syncingSheet, setSyncingSheet] = useState(false);
+  const [sheetSyncReport, setSheetSyncReport] = useState<{
+    ok: boolean;
+    message: string;
+    detail?: string;
+  } | null>(null);
 
   useEffect(() => {
     setSiteDraft(siteContent);
@@ -443,17 +453,28 @@ export function AdminStudioModal({
     setUploadingMedia(true);
     try {
       let cnt = 0;
-      for (const f of Array.from(files)) {
-        const m = f.name.match(/배경0?([1-5])/i);
+      let failed = 0;
+      const fileArr = Array.from(files);
+      for (const f of fileArr) {
+        const nfcName = f.name.normalize('NFC');
+        const m = nfcName.match(/(?:배경|배너|banner)[_\-\s]*0?([1-5])/i);
         const idx = m ? Number(m[1]) - 1 : cnt;
         if (idx >= 0 && idx < 5) {
           const ok = await uploadBannerFile(idx, f, true);
-          if (!ok) break;
-          cnt++;
+          if (ok) cnt++;
+          else failed++;
         }
       }
       if (cnt > 0) {
-        onNotify(`홈 배너 ${cnt}장이 Supabase 스토리지에 WebP로 업로드되었습니다.`, 'success');
+        clearSyncMeta();
+        onNotify(
+          failed > 0
+            ? `홈 배너 ${cnt}장 업로드 완료 (${failed}장 실패)`
+            : `홈 배너 ${cnt}장이 Supabase 스토리지에 업로드되었습니다.`,
+          failed > 0 ? 'warn' : 'success'
+        );
+      } else if (failed === 0) {
+        onNotify('업로드할 배너 이미지를 찾지 못했습니다. (최대 5장)', 'warn');
       }
     } finally {
       setUploadingMedia(false);
@@ -465,28 +486,41 @@ export function AdminStudioModal({
     setUploadingMedia(true);
     try {
       let cnt = 0;
+      let failed = 0;
+      const unmatched: string[] = [];
+
       for (const f of Array.from(files)) {
-        const name = f.name.replace(/\.[a-z0-9]+$/i, '').replace(/\s+/g, '');
-        const c = CHARACTERS.find(
-          (x) => name.includes(x.name.replace(/\s+/g, '')) || name.toLowerCase().includes(x.id)
-        );
-        const k = !c
-          ? KIBOS.find(
-              (x) => name.includes(x.name.replace(/\s+/g, '')) || name.toUpperCase() === x.code
-            )
-          : null;
-        if (c) {
-          const ok = await uploadIllustFile(`char:${c.id}`, 'char', f, true);
-          if (!ok) break;
-          cnt++;
-        } else if (k) {
-          const ok = await uploadIllustFile(`kibo:${k.code}`, 'kibo', f, true);
-          if (!ok) break;
-          cnt++;
+        const matched = matchIllustFilename(f.name);
+        if (!matched) {
+          unmatched.push(f.name.normalize('NFC'));
+          continue;
         }
+        const ok = await uploadIllustFile(matched.assetKey, matched.kind, f, true);
+        if (ok) cnt++;
+        else failed++;
       }
+
       if (cnt > 0) {
-        onNotify(`일러스트 ${cnt}건이 Supabase 스토리지에 WebP로 업로드되었습니다.`, 'success');
+        clearSyncMeta();
+        const extra =
+          failed > 0 || unmatched.length > 0
+            ? ` (실패 ${failed}건, 미매칭 ${unmatched.length}건)`
+            : '';
+        onNotify(
+          `일러스트 ${cnt}건이 Supabase 스토리지에 업로드되었습니다.${extra}`,
+          failed > 0 || unmatched.length > 0 ? 'warn' : 'success'
+        );
+      } else if (unmatched.length > 0) {
+        const preview = unmatched.slice(0, 3).join(', ');
+        onNotify(
+          `파일명 매칭 실패 (${unmatched.length}건: ${preview}${unmatched.length > 3 ? ' 등' : ''}). 파일명에 캐릭터 이름(예: 도산소옥.png, 루비.png) 또는 키보 번호(예: 171.webp)를 포함해 주세요.`,
+          'error'
+        );
+      } else if (failed > 0) {
+        onNotify(
+          `일러스트 ${failed}건 업로드에 실패했습니다. 관리자 로그인 상태와 Supabase Storage 권한을 확인해 주세요.`,
+          'error'
+        );
       }
     } finally {
       setUploadingMedia(false);
@@ -494,37 +528,123 @@ export function AdminStudioModal({
   };
 
   const handleSheetSync = async () => {
-    const url = sheetUrl.trim();
-    if (!url) return;
+    const rawInput = sheetUrl.trim();
+    if (!rawInput) {
+      onNotify('구글 시트 주소를 먼저 입력해 주세요.', 'warn');
+      return;
+    }
     setSyncingSheet(true);
+    setSheetSyncReport(null);
     try {
-      const res = await fetch(url, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const text = await res.text();
-      const parsed = parseGoogleSheetCsv(text);
+      const { primaryUrl, fallbackUrl } = normalizeGoogleSheetCsvUrl(rawInput);
+      const candidateUrls = fallbackUrl ? [primaryUrl, fallbackUrl] : [primaryUrl];
+
+      let parsed: ReturnType<typeof parseGoogleSheetCsv> | null = null;
+      let workingUrl = primaryUrl;
+      let lastFetchErr = '';
+      let sawHtml = false;
+
+      for (const candidateUrl of candidateUrls) {
+        try {
+          const res = await fetch(candidateUrl, { cache: 'no-store' });
+          if (!res.ok) {
+            lastFetchErr = `HTTP ${res.status}`;
+            continue;
+          }
+          const text = await res.text();
+          const attempt = parseGoogleSheetCsv(text);
+          if (attempt.isHtml) {
+            sawHtml = true;
+            continue;
+          }
+          parsed = attempt;
+          workingUrl = candidateUrl;
+          break;
+        } catch (fetchErr) {
+          lastFetchErr = fetchErr instanceof Error ? fetchErr.message : '네트워크/CORS 오류';
+        }
+      }
+
+      if (!parsed) {
+        const msg = sawHtml
+          ? '구글 시트가 비공개 상태이거나 CSV 형식이 아닙니다. 시트 [공유 → 링크가 있는 모든 사용자(뷰어)] 또는 [파일 → 공유 → 웹에 게시 → CSV]를 설정해 주세요.'
+          : `구글 시트 CSV를 불러오지 못했습니다 (${lastFetchErr || '접근 거부'}). [파일 → 공유 → 웹에 게시 → CSV] 링크인지 확인해 주세요.`;
+        setSheetSyncReport({ ok: false, message: msg });
+        onNotify(msg, 'error');
+        return;
+      }
+
+      if (parsed.count === 0) {
+        const detail =
+          parsed.folderLinkCount > 0
+            ? '구글 드라이브 폴더 링크는 이미지로 표시할 수 없습니다. 각 이미지 파일의 개별 공유 링크를 입력해 주세요.'
+            : parsed.skippedSamples.length > 0
+              ? `인식되지 않은 키 예시: ${parsed.skippedSamples.join(', ')} (예: 도산소옥 / char:dosansook / 171 / banner:1)`
+              : 'A열에 캐릭터명(또는 char:아이디), B열에 https:// 이미지 링크가 입력되어 있는지 확인해 주세요.';
+        const msg = 'CSV에서 연동 가능한 캐릭터·키보·배너 링크를 0건 찾았습니다.';
+        setSheetSyncReport({ ok: false, message: msg, detail });
+        onNotify(`${msg} ${detail}`, 'error');
+        return;
+      }
+
+      // Build canonical batch list for Supabase `media_assets`
+      const batchItems: MediaAssetBatchItem[] = [];
+      let charCount = 0;
+      let kiboCount = 0;
+      let bannerCount = 0;
+
+      for (const [idxStr, bannerUrl] of Object.entries(parsed.banners)) {
+        const idx = Number(idxStr);
+        if (bannerUrl && idx >= 0 && idx < 5) {
+          batchItems.push({ assetKey: `banner:${idx + 1}`, kind: 'banner', url: bannerUrl });
+          bannerCount++;
+        }
+      }
+      for (const [assetKey, imgUrl] of Object.entries(parsed.images)) {
+        if (!imgUrl) continue;
+        if (assetKey.startsWith('char:')) {
+          batchItems.push({ assetKey, kind: 'char', url: imgUrl });
+          charCount++;
+        } else if (assetKey.startsWith('kibo:')) {
+          batchItems.push({ assetKey, kind: 'kibo', url: imgUrl });
+          kiboCount++;
+        }
+      }
+
+      // Update local UI immediately
+      setSheetUrl(workingUrl);
       onUpdateMediaLocal((prev) => ({
         banners: prev.banners.map((b, i) =>
-          parsed.banners[i] ? { ...b, url: parsed.banners[i] } : b
+          parsed!.banners[i] ? { ...b, url: parsed!.banners[i] } : b
         ),
-        images: { ...prev.images, ...parsed.images },
-        googleSheetCsvUrl: url,
+        images: { ...prev.images, ...parsed!.images },
+        googleSheetCsvUrl: workingUrl,
       }));
+
+      // Persist BOTH the parsed image URLs (media_assets) AND the sheet URL (site_content) to Supabase
+      let savedDbCount = 0;
       if (isAdmin) {
-        const nextSite: SiteContent = { ...siteDraft, sheetCsvUrl: url };
+        savedDbCount = await saveMediaAssetUrlsBatchToCloud(batchItems);
+        const nextSite: SiteContent = { ...siteDraft, sheetCsvUrl: workingUrl };
         await saveSiteContentToCloud(nextSite);
         onSiteContentSaved(nextSite);
+        clearSyncMeta();
       }
-      onNotify(
-        `구글 시트 이미지 ${parsed.count}건을 동기화하고 모든 방문자에게 연결했습니다.`,
-        'success'
-      );
+
+      const summary = `총 ${parsed.count}건 동기화 완료 (캐릭터 ${charCount} · 키보 ${kiboCount} · 배너 ${bannerCount}${isAdmin ? ` · Supabase DB ${savedDbCount}건 저장` : ''})`;
+      const detail =
+        parsed.skippedCount > 0
+          ? `건너뛴 행 ${parsed.skippedCount}건${parsed.skippedSamples.length ? ` (${parsed.skippedSamples.join(', ')})` : ''}. 구글 드라이브 이미지가 안 보이면 드라이브 파일 공유를 [링크가 있는 모든 사용자 - 뷰어]로 설정해 주세요.`
+          : '구글 드라이브 링크를 사용 중이라면 파일 공유 권한이 [링크가 있는 모든 사용자 - 뷰어]인지 확인해 주세요.';
+      setSheetSyncReport({ ok: true, message: summary, detail });
+      onNotify(summary, 'success');
     } catch (err) {
-      onNotify(
-        err instanceof Error && err.message.includes('저장 실패')
+      const msg =
+        err instanceof Error
           ? err.message
-          : '구글 시트 CSV를 불러오지 못했습니다. [웹에 게시 → CSV] 링크인지 확인해 주세요.',
-        'error'
-      );
+          : '구글 시트 CSV 동기화 중 오류가 발생했습니다.';
+      setSheetSyncReport({ ok: false, message: msg });
+      onNotify(msg, 'error');
     } finally {
       setSyncingSheet(false);
     }
@@ -1307,7 +1427,7 @@ export function AdminStudioModal({
                 <span className="text-xs text-[#A89886]">
                   {uploadingMedia
                     ? '클라우드 공유 저장 중...'
-                    : '링크 입력 또는 파일 업로드 시 모든 유저에게 실시간 반영됩니다.'}
+                    : `등록 현황 · 캐릭터 ${CHARACTERS.filter((c) => Boolean(media.images[`char:${c.id}`])).length}/${CHARACTERS.length} · 키보 ${KIBOS.filter((k) => Boolean(media.images[`kibo:${k.code}`])).length}/${KIBOS.length} · 배너 ${media.banners.filter((b) => Boolean(b.url)).length}/5`}
                 </span>
               </div>
 
@@ -1326,7 +1446,12 @@ export function AdminStudioModal({
                           multiple
                           accept="image/*"
                           className="hidden"
-                          onChange={(e) => handleBannerFiles(e.target.files)}
+                          onChange={(e) => {
+                            const files = e.target.files;
+                            void handleBannerFiles(files).finally(() => {
+                              e.target.value = '';
+                            });
+                          }}
                         />
                       </label>
                       <button
@@ -1366,6 +1491,7 @@ export function AdminStudioModal({
                           {i + 1}. {b.title}
                         </div>
                         <input
+                          key={`${b.key}-${b.url}`}
                           type="text"
                           aria-label={`${b.title} 이미지 주소`}
                           placeholder="URL / 구글 드라이브 링크"
@@ -1414,7 +1540,12 @@ export function AdminStudioModal({
                         multiple
                         accept="image/*"
                         className="hidden"
-                        onChange={(e) => handleIllustFiles(e.target.files)}
+                        onChange={(e) => {
+                          const files = e.target.files;
+                          void handleIllustFiles(files).finally(() => {
+                            e.target.value = '';
+                          });
+                        }}
                       />
                     </label>
                   </div>
@@ -1480,6 +1611,7 @@ export function AdminStudioModal({
                               <span className="font-mono text-[10px] text-[#9E8D7B]">{x.key}</span>
                             </div>
                             <input
+                              key={`${x.key}-${cur}`}
                               type="text"
                               placeholder="URL / 구글 드라이브 링크"
                               defaultValue={cur.startsWith('data:') ? '' : cur}
@@ -1560,10 +1692,11 @@ export function AdminStudioModal({
               <div className="rounded-xl bg-[#181411] border border-[#DEBD8A]/16 p-5 space-y-4">
                 <div className="space-y-2">
                   <h3 className="text-sm font-extrabold text-[#F5EFE6]">
-                    구글 시트 CSV 공유 연동 (선택 사항 · A열: key / B열: 구글 드라이브 공유 링크)
+                    구글 시트 공유 연동 (A열: 캐릭터명·키보번호·key / B열: 이미지·구글 드라이브 링크)
                   </h3>
-                  <p className="text-xs text-[#A89886]">
-                    스토리지 직접 업로드 외에도 구글 시트 CSV 주소를 저장해 일괄 연동할 수 있습니다.
+                  <p className="text-xs text-[#A89886] leading-relaxed">
+                    <span className="text-[#F4C474] font-semibold">char:dosansook</span> 형식뿐 아니라 한글 이름(
+                    <span className="text-[#F5EFE6]">도산소옥, 루비, 치요</span>)과 키보 번호(<span className="text-[#F5EFE6]">171</span>), 일반 구글 시트 링크도 자동 변환하여 Supabase DB에 즉시 일괄 저장합니다.
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <input
@@ -1571,7 +1704,7 @@ export function AdminStudioModal({
                       aria-label="구글 시트 CSV 주소"
                       value={sheetUrl}
                       onChange={(e) => setSheetUrl(e.target.value)}
-                      placeholder="구글 시트 [웹에 게시 → CSV] 주소 붙여넣기"
+                      placeholder="구글 시트 [웹에 게시 → CSV] 또는 공유 주소 붙여넣기"
                       className="flex-1 min-w-[240px] h-10 px-3 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-sm text-[#F5EFE6] placeholder:text-[#8A7B6B]"
                     />
                     <button
@@ -1581,9 +1714,23 @@ export function AdminStudioModal({
                       className="inline-flex items-center gap-1.5 px-4 h-10 rounded-lg bg-[#D98E45] hover:bg-[#E5B969] text-[#14100C] text-xs font-extrabold cursor-pointer disabled:opacity-60"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${syncingSheet ? 'animate-spin' : ''}`} />
-                      시트 동기화 및 공유 저장
+                      시트 동기화 및 DB 일괄 저장
                     </button>
                   </div>
+                  {sheetSyncReport && (
+                    <div
+                      className={`rounded-lg px-3.5 py-2.5 text-xs space-y-1 border ${
+                        sheetSyncReport.ok
+                          ? 'bg-[#192820] border-[#8AD1A8]/35 text-[#D8F3E2]'
+                          : 'bg-[#2C1818] border-[#F07A70]/40 text-[#FCD4D0]'
+                      }`}
+                    >
+                      <div className="font-extrabold">{sheetSyncReport.message}</div>
+                      {sheetSyncReport.detail && (
+                        <div className="opacity-90 leading-relaxed">{sheetSyncReport.detail}</div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-4 border-t border-[#DEBD8A]/14 flex flex-wrap items-center justify-between gap-3">
