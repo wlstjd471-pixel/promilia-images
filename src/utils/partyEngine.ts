@@ -144,17 +144,226 @@ const CHAR_NAME_ALIASES: Record<string, string> = {
   도산: 'dosansook',
 };
 
+const KIBO_NAME_ALIASES: Record<string, string> = {
+  // 040~048 스포리/플로리/플로렌 라인 (윈드 · 나무 · 볼트)
+  윈드스포리: '040',
+  바람스포리: '040',
+  윈드스폴리: '040',
+  윈드플로리: '041',
+  바람플로리: '041',
+  윈드플롤리: '041',
+  윈드플로렌: '042',
+  바람플로렌: '042',
+  윈드플로렌스: '042',
+  스폴리: '043',
+  플롤리: '044',
+  플로렌스: '045',
+  볼트스포리: '046',
+  볼트스폴리: '046',
+  번개스포리: '046',
+  번개스폴리: '046',
+  썬더스포리: '046',
+  일렉스포리: '046',
+  전격스포리: '046',
+  라이트닝스포리: '046',
+  voltspory: '046',
+  voltspoly: '046',
+  볼트플로리: '047',
+  볼트플롤리: '047',
+  번개플로리: '047',
+  썬더플로리: '047',
+  일렉플로리: '047',
+  전격플로리: '047',
+  라이트닝플로리: '047',
+  voltflori: '047',
+  볼트플로렌: '048',
+  볼트플로렌스: '048',
+  번개플로렌: '048',
+  썬더플로렌: '048',
+  일렉플로렌: '048',
+  전격플로렌: '048',
+  라이트닝플로렌: '048',
+  voltfloren: '048',
+  // 049~051 불티새/화염둘기/화염매 라인
+  불씨새: '049',
+  화염새: '049',
+  화염비둘기: '050',
+  불꽃둘기: '050',
+  불둘기: '050',
+  화염매: '051',
+  불꽃매: '051',
+  불매: '051',
+  염매: '051',
+  화염호크: '051',
+  파이어호크: '051',
+  플레임호크: '051',
+  화염독수리: '051',
+  flamehawk: '051',
+  firehawk: '051',
+  // 기타 자주 쓰이는 한글 표기 변형
+  비버사부: '009',
+  찌리링: '035',
+  액소로드: '062',
+  아마르디아: '197',
+};
+
 function normalizeLookupToken(raw: string): string {
   return String(raw ?? '')
     .normalize('NFC')
-    .trim()
-    .replace(/\s+/g, '')
+    .replace(/[\s\u00A0\u200B-\u200D\uFEFF\u3000_\-·•.~,!?/\\:;()[\]{}'"`]+/g, '')
     .toLowerCase();
+}
+
+function stripCopySuffix(stem: string): string {
+  return stem
+    .replace(/\s*\(\s*\d+\s*\)\s*$/g, '')
+    .replace(/\s*\[\s*\d+\s*\]\s*$/g, '')
+    .replace(/(?:[_\-\s]+(?:copy|복사본|사본))(?:\s*\d+)?$/i, '')
+    .replace(/[_\-\s]+\d+$/g, '')
+    .trim();
+}
+
+interface AssetMatchEntry {
+  token: string;
+  assetKey: string;
+  kind: 'char' | 'kibo';
+  label: string;
+}
+
+const { EXACT_ASSET_MAP, SUBSTRING_ASSET_ENTRIES } = (() => {
+  const exactMap = new Map<string, { assetKey: string; kind: 'char' | 'kibo'; label: string }>();
+  const subList: AssetMatchEntry[] = [];
+  const seenSub = new Set<string>();
+
+  const register = (
+    rawToken: string,
+    assetKey: string,
+    kind: 'char' | 'kibo',
+    label: string,
+    allowSubstring = true
+  ) => {
+    const token = normalizeLookupToken(rawToken);
+    if (!token) return;
+    if (!exactMap.has(token)) {
+      exactMap.set(token, { assetKey, kind, label });
+    }
+    if (allowSubstring && token.length >= 2 && !seenSub.has(`${token}|${assetKey}`)) {
+      seenSub.add(`${token}|${assetKey}`);
+      subList.push({ token, assetKey, kind, label });
+    }
+  };
+
+  // Base 1~200 kibo normalized names (used so partner short names never shadow base kibos like 탕츄/배추닭/로일레)
+  const baseKiboTokens = new Set<string>(
+    KIBOS.filter((k) => /^\d{3}$/.test(k.code)).map((k) => normalizeLookupToken(k.name))
+  );
+
+  // 1. Characters + aliases
+  for (const c of CHARACTERS) {
+    register(c.name, `char:${c.id}`, 'char', c.name, true);
+    register(c.id, `char:${c.id}`, 'char', c.name, false);
+  }
+  for (const [alias, id] of Object.entries(CHAR_NAME_ALIASES)) {
+    const c = CHARACTERS.find((x) => x.id === id);
+    if (c) register(alias, `char:${c.id}`, 'char', c.name, true);
+  }
+
+  // 2. Kibos (full name + unique partner short names without parentheticals) + aliases
+  for (const k of KIBOS) {
+    register(k.name, `kibo:${k.code}`, 'kibo', k.name, true);
+    if (k.name.includes('(')) {
+      const shortName = k.name.replace(/\s*\([^)]*\)\s*/g, '').trim();
+      const shortToken = normalizeLookupToken(shortName);
+      if (shortToken && !baseKiboTokens.has(shortToken)) {
+        register(shortName, `kibo:${k.code}`, 'kibo', k.name, true);
+      }
+    }
+  }
+  for (const [alias, code] of Object.entries(KIBO_NAME_ALIASES)) {
+    const k = getKibo(code);
+    if (k) register(alias, `kibo:${k.code}`, 'kibo', k.name, true);
+  }
+
+  // Sort longest Korean/alias token first so e.g. '볼트스포리' (5) beats '스포리' (3) and '루비칠라' (4) beats '루비' (2)
+  subList.sort((a, b) => b.token.length - a.token.length);
+
+  return { EXACT_ASSET_MAP: exactMap, SUBSTRING_ASSET_ENTRIES: subList };
+})();
+
+/**
+ * Recognizes home banner filenames (macOS NFD / Windows NFC safe) and returns 0..4 (for banner:1..5).
+ * Handles numbered names (`배경01`, `배너2`, `banner3`), Korean UI slot titles
+ * (`상단 메인 히어로 배너.jpg`, `하단 1 · 파티 조합 측정기.jpg`, `하단 2 · 24인 캐릭터 도감.jpg`,
+ * `하단 3 · 200종 키보 인자 커스텀.png`, `하단 4 · 1~5파티 자동 편성.png`), and `banners/` folders.
+ */
+export function matchBannerFilename(filename: string, folderLower = ''): number | null {
+  const stem = String(filename ?? '')
+    .normalize('NFC')
+    .replace(/\.[a-z0-9]+$/i, '')
+    .trim();
+  if (!stem) return null;
+  const compact = normalizeLookupToken(stem);
+
+  // 1. Explicit numbered banner/background: 배경01~05, 배너1~5, banner1~5, banner:1~5
+  const explicitNum = stem.match(/(?:배경|배너|banner)[_\-\s:·]*0?([1-5])(?:$|[^0-9])/i);
+  if (explicitNum) return Number(explicitNum[1]) - 1;
+
+  // 2. Hero / Top main banner (banner:1 -> idx 0)
+  if (
+    (compact.includes('상단') &&
+      (compact.includes('메인') || compact.includes('히어로') || compact.includes('배너'))) ||
+    (compact.includes('히어로') && compact.includes('배너')) ||
+    (compact.includes('메인') && compact.includes('배너')) ||
+    compact === 'hero' ||
+    compact === 'herobanner' ||
+    compact === 'mainbanner'
+  ) {
+    return 0;
+  }
+
+  // 3. Bottom Bento slot 1..4 (banner:2..5 -> idx 1..4)
+  const bottomNum = stem.match(/하단[_\-\s·]*([1-4])(?:$|[^0-9])/);
+  if (bottomNum) return Number(bottomNum[1]);
+
+  // Semantic Korean bento slot titles (even without "하단 N" prefix)
+  if (compact.includes('파티조합측정기') || (compact.includes('파티') && compact.includes('측정기'))) {
+    return 1;
+  }
+  if (
+    compact.includes('24인캐릭터도감') ||
+    compact.includes('캐릭터티어표') ||
+    (compact.includes('캐릭터') && compact.includes('도감'))
+  ) {
+    return 2;
+  }
+  if (
+    compact.includes('200종키보') ||
+    compact.includes('216종키보') ||
+    (compact.includes('키보') && (compact.includes('도감') || compact.includes('인자')))
+  ) {
+    return 3;
+  }
+  if (
+    compact.includes('자동편성') ||
+    (compact.includes('15파티') && compact.includes('편성'))
+  ) {
+    return 4;
+  }
+
+  // 4. Files inside a banners/ or 배너/ folder containing 1~5
+  const folderNorm = folderLower.normalize('NFC').toLowerCase();
+  if (folderNorm.includes('banner') || folderNorm.includes('배너') || folderNorm.includes('배경')) {
+    const numMatch = stem.match(/(?:^|[^0-9])0?([1-5])(?:[^0-9]|$)/);
+    if (numMatch) return Number(numMatch[1]) - 1;
+  }
+
+  return null;
 }
 
 /**
  * Resolves any user-friendly key (`char:dosansook`, `dosansook`, `도산소옥`, `치요`,
- * `kibo:171`, `171`, `팬텀플라이`, `banner:1`, `배너1`, `배경01`) into canonical asset keys.
+ * `kibo:171`, `171`, `팬텀플라이`, `볼트 스포리`, `화염매`, `banner:1`, `배너1`, `배경01`,
+ * `상단 메인 히어로 배너`, `하단 1 · 파티 조합 측정기`) into canonical asset keys.
  */
 export function resolveAssetKey(
   rawKey: string
@@ -162,11 +371,10 @@ export function resolveAssetKey(
   const nfc = String(rawKey ?? '').normalize('NFC').trim();
   if (!nfc) return null;
 
-  // 1. Banner keys: banner:1..5, banner1..5, 배너1..5, 배경01..05
-  const bm = nfc.match(/^(?:banner\s*:?\s*|배너\s*:?\s*|배경\s*:?\s*)0?([1-5])$/i);
-  if (bm) {
-    const num = Number(bm[1]);
-    return { assetKey: `banner:${num}`, kind: 'banner', bannerIdx: num - 1 };
+  // 1. Banner keys & Korean banner slot names
+  const bannerIdx = matchBannerFilename(nfc);
+  if (bannerIdx !== null) {
+    return { assetKey: `banner:${bannerIdx + 1}`, kind: 'banner', bannerIdx };
   }
 
   // 2. Explicit char:<token>
@@ -193,12 +401,15 @@ export function resolveAssetKey(
     const innerRaw = explicitKibo[1].trim().toUpperCase();
     const innerStripped = innerRaw.replace(/^0+(?=\d)/, '');
     const innerNorm = normalizeLookupToken(explicitKibo[1]);
-    const found = KIBOS.find(
-      (k) =>
-        k.code.toUpperCase() === innerRaw ||
-        k.code.toUpperCase().replace(/^0+(?=\d)/, '') === innerStripped ||
-        normalizeLookupToken(k.name) === innerNorm
-    );
+    const aliasCode = KIBO_NAME_ALIASES[innerNorm];
+    const found =
+      (aliasCode ? getKibo(aliasCode) : null) ||
+      KIBOS.find(
+        (k) =>
+          k.code.toUpperCase() === innerRaw ||
+          k.code.toUpperCase().replace(/^0+(?=\d)/, '') === innerStripped ||
+          normalizeLookupToken(k.name) === innerNorm
+      );
     if (found) return { assetKey: `kibo:${found.code}`, kind: 'kibo' };
     if (/^[0-9]{1,3}[A-Z]?$/i.test(innerRaw)) {
       return { assetKey: `kibo:${innerRaw}`, kind: 'kibo' };
@@ -206,29 +417,25 @@ export function resolveAssetKey(
     return null;
   }
 
-  // 4. Bare character ID, Korean name, or common alias
+  // 4. Bare character/kibo name, alias, or partner short name
   const token = normalizeLookupToken(nfc);
-  if (CHAR_NAME_ALIASES[token]) {
-    return { assetKey: `char:${CHAR_NAME_ALIASES[token]}`, kind: 'char' };
-  }
-  const bareChar = CHARACTERS.find(
-    (c) => c.id.toLowerCase() === token || normalizeLookupToken(c.name) === token
-  );
-  if (bareChar) {
-    return { assetKey: `char:${bareChar.id}`, kind: 'char' };
+  const exact = EXACT_ASSET_MAP.get(token);
+  if (exact) {
+    return { assetKey: exact.assetKey, kind: exact.kind };
   }
 
-  // 5. Bare Kibo code (171, 062, 62, 200A) or Korean Kibo name
+  // 5. Bare Kibo code (171, 062, 62, 200A, #046)
   const upperRaw = nfc.replace(/^#/, '').trim().toUpperCase();
-  const upperNoZero = upperRaw.replace(/^0+(?=\d)/, '');
-  const bareKibo = KIBOS.find(
-    (k) =>
-      k.code.toUpperCase() === upperRaw ||
-      k.code.toUpperCase().replace(/^0+(?=\d)/, '') === upperNoZero ||
-      normalizeLookupToken(k.name) === token
-  );
-  if (bareKibo) {
-    return { assetKey: `kibo:${bareKibo.code}`, kind: 'kibo' };
+  if (/^\d{1,3}[A-Z]?$/.test(upperRaw)) {
+    const upperNoZero = upperRaw.replace(/^0+(?=\d)/, '');
+    const bareKibo = KIBOS.find(
+      (k) =>
+        k.code.toUpperCase() === upperRaw ||
+        k.code.toUpperCase().replace(/^0+(?=\d)/, '') === upperNoZero
+    );
+    if (bareKibo) {
+      return { assetKey: `kibo:${bareKibo.code}`, kind: 'kibo' };
+    }
   }
 
   return null;
@@ -244,39 +451,69 @@ export function matchIllustFilename(
     .trim();
   if (!stem) return null;
 
-  // Direct exact key/name resolution first
-  const exact = resolveAssetKey(stem);
-  if (exact && exact.kind !== 'banner') {
-    const label =
-      exact.kind === 'char'
-        ? CHARACTERS.find((c) => `char:${c.id}` === exact.assetKey)?.name || exact.assetKey
-        : KIBOS.find((k) => `kibo:${k.code}` === exact.assetKey)?.name || exact.assetKey;
-    return { assetKey: exact.assetKey, kind: exact.kind, label };
+  // Never let banner files leak into character or kibo slots
+  if (matchBannerFilename(filename) !== null) return null;
+
+  const cleanedStem = stripCopySuffix(stem);
+  const compact = normalizeLookupToken(stem);
+  const compactClean = normalizeLookupToken(cleanedStem);
+
+  // 1. Direct exact Korean name / alias / partner short name / English char ID match
+  const exactMatch =
+    (compactClean ? EXACT_ASSET_MAP.get(compactClean) : undefined) || EXACT_ASSET_MAP.get(compact);
+  if (exactMatch) {
+    return exactMatch;
   }
 
-  const compact = normalizeLookupToken(stem);
+  // 2. Explicit prefixed key or bare Kibo code (e.g. char:ruby, kibo:171, 062, 200A)
+  const exactKey = resolveAssetKey(cleanedStem) || resolveAssetKey(stem);
+  if (exactKey && exactKey.kind !== 'banner') {
+    const label =
+      exactKey.kind === 'char'
+        ? CHARACTERS.find((c) => `char:${c.id}` === exactKey.assetKey)?.name || exactKey.assetKey
+        : KIBOS.find((k) => `kibo:${k.code}` === exactKey.assetKey)?.name || exactKey.assetKey;
+    return { assetKey: exactKey.assetKey, kind: exactKey.kind, label };
+  }
 
-  // Check aliases first (e.g. 치요_일러.png)
-  for (const [alias, id] of Object.entries(CHAR_NAME_ALIASES)) {
-    if (compact.includes(alias)) {
-      const c = CHARACTERS.find((x) => x.id === id);
-      if (c) return { assetKey: `char:${c.id}`, kind: 'char', label: c.name };
+  // 3. Explicit partner variant code token (e.g. 011A_탕츄.png, 083B_우르.png, 165A_로일레.png)
+  const variantCodeMatch = stem.match(/(?:^|[^0-9A-Za-z])(\d{1,3}[A-Za-z])(?:$|[^0-9A-Za-z])/);
+  if (variantCodeMatch) {
+    const rawCode = variantCodeMatch[1].toUpperCase();
+    const noZero = rawCode.replace(/^0+(?=\d)/, '');
+    const kVariant = KIBOS.find(
+      (k) =>
+        k.code.toUpperCase() === rawCode ||
+        k.code.toUpperCase().replace(/^0+(?=\d)/, '') === noZero
+    );
+    if (kVariant) {
+      return { assetKey: `kibo:${kVariant.code}`, kind: 'kibo', label: kVariant.name };
     }
   }
 
-  // Substring match against characters (prefer longer name/id matches first to avoid accidental collisions)
-  const sortedChars = [...CHARACTERS].sort((a, b) => b.name.length - a.name.length);
-  for (const c of sortedChars) {
-    const cName = normalizeLookupToken(c.name);
-    if (compact.includes(cName) || compact.includes(c.id.toLowerCase())) {
+  // 4. Combined longest-first Korean name & alias match across BOTH characters and kibos
+  // (Ensures e.g. '볼트스포리' beats '스포리', '루비칠라'/'골든아루비' beats '루비', and '화염매 (1)' never gets stolen by code 001)
+  for (const entry of SUBSTRING_ASSET_ENTRIES) {
+    if ((compactClean && compactClean.includes(entry.token)) || compact.includes(entry.token)) {
+      return { assetKey: entry.assetKey, kind: entry.kind, label: entry.label };
+    }
+  }
+
+  // 5. Whole-token English character ID fallback (e.g. dosansook_portrait.png, ruby-icon.webp)
+  const sortedCharsById = [...CHARACTERS].sort((a, b) => b.id.length - a.id.length);
+  for (const c of sortedCharsById) {
+    const idRe = new RegExp(`(?:^|[^a-z])${c.id}(?:$|[^a-z])`, 'i');
+    if (idRe.test(stem)) {
       return { assetKey: `char:${c.id}`, kind: 'char', label: c.name };
     }
   }
 
-  // Kibo exact code token (e.g. kibo_171.png, 062.webp, 200A.png) or Kibo Korean name
-  const codeMatch = stem.match(/(?:^|[^0-9A-Za-z])(\d{1,3}[A-Za-z]?)(?:$|[^0-9A-Za-z])/);
-  if (codeMatch) {
-    const rawCode = codeMatch[1].toUpperCase();
+  // 6. Strict numeric Kibo code fallback (only when no Korean name matched: 171.webp, kibo_062.png, 051_icon.png)
+  const strictCodeMatch =
+    stem.match(/^#?(\d{1,3}[A-Za-z]?)$/) ||
+    stem.match(/^(?:kibo|키보|no\.?)[_\-\s:·]*(\d{1,3}[A-Za-z]?)(?:$|[_\-\s·(])/i) ||
+    stem.match(/^(\d{1,3}[A-Za-z]?)[_\-\s·]+/);
+  if (strictCodeMatch) {
+    const rawCode = strictCodeMatch[1].toUpperCase();
     const noZero = rawCode.replace(/^0+(?=\d)/, '');
     const kByCode = KIBOS.find(
       (k) =>
@@ -286,20 +523,13 @@ export function matchIllustFilename(
     if (kByCode) return { assetKey: `kibo:${kByCode.code}`, kind: 'kibo', label: kByCode.name };
   }
 
-  const sortedKibos = [...KIBOS].sort((a, b) => b.name.length - a.name.length);
-  for (const k of sortedKibos) {
-    const kName = normalizeLookupToken(k.name);
-    if (kName.length >= 2 && compact.includes(kName)) {
-      return { assetKey: `kibo:${k.code}`, kind: 'kibo', label: k.name };
-    }
-  }
-
   return null;
 }
 
 /**
  * Maps relative image file paths discovered under `public/images/` (e.g. `도산소옥.png`,
- * `chars/ruby.webp`, `kibos/171.png`, `banners/배경01.jpg`) into canonical banner & image maps.
+ * `chars/ruby.webp`, `kibos/볼트 스포리.png`, `상단 메인 히어로 배너.jpg`, `하단 1 · 파티 조합 측정기.jpg`)
+ * into canonical banner & image maps.
  */
 export function buildStaticMediaFromPaths(relPaths: string[]): {
   banners: Record<number, string>;
@@ -318,18 +548,10 @@ export function buildStaticMediaFromPaths(relPaths: string[]): {
     const folderLower = segments.slice(0, -1).join('/').toLowerCase();
     const publicUrl = `/images/${segments.map((s) => encodeURIComponent(s)).join('/')}`;
 
-    // Banner detection: 배경01~05, 배너1~5, banner1~5, or files inside banners/ folder containing 1~5
-    const bannerMatch = fileName.match(/(?:배경|배너|banner)[_\-\s:]*0?([1-5])/i);
-    if (bannerMatch) {
-      banners[Number(bannerMatch[1]) - 1] = publicUrl;
+    const bannerIdx = matchBannerFilename(fileName, folderLower);
+    if (bannerIdx !== null) {
+      banners[bannerIdx] = publicUrl;
       continue;
-    }
-    if (folderLower.includes('banner')) {
-      const numMatch = fileName.match(/(?:^|[^0-9])0?([1-5])(?:[^0-9]|$)/);
-      if (numMatch) {
-        banners[Number(numMatch[1]) - 1] = publicUrl;
-        continue;
-      }
     }
 
     const matched = matchIllustFilename(fileName);
