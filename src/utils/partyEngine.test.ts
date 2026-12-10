@@ -6,6 +6,7 @@ import {
   buildBestSlotsForCharacter,
   buildBestSlotsForMain,
   buildSolverParties,
+  buildStaticMediaFromPaths,
   evaluateParty,
   evaluateSupportForMainDealer,
   getGoogleDriveFallbackUrl,
@@ -334,4 +335,25 @@ test('resolveAssetKey and matchIllustFilename handle macOS NFD Korean filenames 
   assert.equal(kiboZero?.assetKey, 'kibo:062');
 
   assert.equal(matchIllustFilename('unrelated_photo.jpg'), null);
+});
+
+test('buildStaticMediaFromPaths maps public/images files into encoded character, kibo, and banner URLs', () => {
+  const nfdDosan = '도산소옥.png'.normalize('NFD');
+  const res = buildStaticMediaFromPaths([
+    nfdDosan,
+    'chars/루비.webp',
+    'chars/치요.png',
+    'kibos/171.webp',
+    'kibos/62_악소로드.png',
+    '배경01.jpg',
+    'banners/2.png',
+  ]);
+
+  assert.equal(res.images['char:dosansook'], `/images/${encodeURIComponent(nfdDosan)}`);
+  assert.equal(res.images['char:ruby'], `/images/chars/${encodeURIComponent('루비.webp')}`);
+  assert.equal(res.images['char:chiyo'], `/images/chars/${encodeURIComponent('치요.png')}`);
+  assert.equal(res.images['kibo:171'], '/images/kibos/171.webp');
+  assert.equal(res.images['kibo:062'], `/images/kibos/${encodeURIComponent('62_악소로드.png')}`);
+  assert.equal(res.banners[0], `/images/${encodeURIComponent('배경01.jpg')}`);
+  assert.equal(res.banners[1], '/images/banners/2.png');
 });

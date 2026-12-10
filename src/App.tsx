@@ -52,13 +52,17 @@ import type {
   SiteContent,
   ToastItem,
 } from './types/promilia';
+import { STATIC_MEDIA_FILES } from 'virtual:promilia-static-media';
 import {
   DEFAULT_BANNERS,
   buildBestSlotsForCharacter,
+  buildStaticMediaFromPaths,
   getDynamicDuos,
   normalizeGoogleSheetCsvUrl,
   parseGoogleSheetCsv,
 } from './utils/partyEngine';
+
+const STATIC_MEDIA = buildStaticMediaFromPaths(STATIC_MEDIA_FILES);
 
 const LS_STATE = 'promilia_archive_react_state_v1';
 const LS_MEDIA = 'promilia_archive_react_media_v1';
@@ -128,8 +132,11 @@ function loadInitialState(): PersistedState {
 
 function loadInitialMedia(): MediaStore {
   const base: MediaStore = {
-    banners: DEFAULT_BANNERS.map((b) => ({ ...b })),
-    images: {},
+    banners: DEFAULT_BANNERS.map((b, i) => ({
+      ...b,
+      url: STATIC_MEDIA.banners[i] || b.url,
+    })),
+    images: { ...STATIC_MEDIA.images },
     googleSheetCsvUrl: '',
   };
   try {
@@ -137,10 +144,19 @@ function loadInitialMedia(): MediaStore {
     if (!raw) return base;
     const parsed = JSON.parse(raw) as Partial<MediaStore>;
     if (Array.isArray(parsed.banners) && parsed.banners.length === 5) {
-      base.banners = parsed.banners;
+      base.banners = base.banners.map((b, i) => ({
+        ...b,
+        url: parsed.banners?.[i]?.url || b.url,
+      }));
     }
     if (parsed.images && typeof parsed.images === 'object') {
-      base.images = parsed.images;
+      const mergedImages: Record<string, string> = { ...STATIC_MEDIA.images };
+      for (const [k, v] of Object.entries(parsed.images)) {
+        if (typeof v === 'string' && v.trim()) {
+          mergedImages[k] = v;
+        }
+      }
+      base.images = mergedImages;
     }
     if (typeof parsed.googleSheetCsvUrl === 'string') {
       base.googleSheetCsvUrl = parsed.googleSheetCsvUrl;

@@ -297,6 +297,50 @@ export function matchIllustFilename(
   return null;
 }
 
+/**
+ * Maps relative image file paths discovered under `public/images/` (e.g. `도산소옥.png`,
+ * `chars/ruby.webp`, `kibos/171.png`, `banners/배경01.jpg`) into canonical banner & image maps.
+ */
+export function buildStaticMediaFromPaths(relPaths: string[]): {
+  banners: Record<number, string>;
+  images: Record<string, string>;
+} {
+  const banners: Record<number, string> = {};
+  const images: Record<string, string> = {};
+
+  for (const rawPath of relPaths) {
+    const cleanRel = String(rawPath ?? '').replace(/^\/+/, '');
+    if (!cleanRel) continue;
+    const segments = cleanRel.split('/').filter(Boolean);
+    if (segments.length === 0) continue;
+
+    const fileName = segments[segments.length - 1].normalize('NFC');
+    const folderLower = segments.slice(0, -1).join('/').toLowerCase();
+    const publicUrl = `/images/${segments.map((s) => encodeURIComponent(s)).join('/')}`;
+
+    // Banner detection: 배경01~05, 배너1~5, banner1~5, or files inside banners/ folder containing 1~5
+    const bannerMatch = fileName.match(/(?:배경|배너|banner)[_\-\s:]*0?([1-5])/i);
+    if (bannerMatch) {
+      banners[Number(bannerMatch[1]) - 1] = publicUrl;
+      continue;
+    }
+    if (folderLower.includes('banner')) {
+      const numMatch = fileName.match(/(?:^|[^0-9])0?([1-5])(?:[^0-9]|$)/);
+      if (numMatch) {
+        banners[Number(numMatch[1]) - 1] = publicUrl;
+        continue;
+      }
+    }
+
+    const matched = matchIllustFilename(fileName);
+    if (matched) {
+      images[matched.assetKey] = publicUrl;
+    }
+  }
+
+  return { banners, images };
+}
+
 function splitCsvRow(line: string): string[] {
   // Support TSV (tab-separated) or standard CSV with quoted commas
   const delimiter = line.includes('\t') && !line.includes(',') ? '\t' : ',';
