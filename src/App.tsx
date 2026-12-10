@@ -396,6 +396,39 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  // Dynamic SEO title, canonical link, and og:url per route
+  useEffect(() => {
+    const titles: Record<AppView, string> = {
+      home: 'PROMILIA ARCHIVE — 아주르 프로밀리아 전략·티어·키보 아카이브',
+      news: '최근 소식 · 패치 & 이슈 | PROMILIA ARCHIVE',
+      evaluator: '파티 조합 측정기 | PROMILIA ARCHIVE',
+      chars: '24인 티어표 · 캐릭터 도감 | PROMILIA ARCHIVE',
+      dex: '216종 키보 도감 · 인자 공방 | PROMILIA ARCHIVE',
+      solver: '1~5파티 자동 편성 | PROMILIA ARCHIVE',
+    };
+    document.title = titles[appState.view];
+    try {
+      const canonicalUrl = window.location.origin + viewToPath(appState.view);
+      let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+      if (!canonical) {
+        canonical = document.createElement('link');
+        canonical.rel = 'canonical';
+        document.head.appendChild(canonical);
+      }
+      canonical.href = canonicalUrl;
+
+      let ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+      if (!ogUrl) {
+        ogUrl = document.createElement('meta');
+        ogUrl.setAttribute('property', 'og:url');
+        document.head.appendChild(ogUrl);
+      }
+      ogUrl.content = canonicalUrl;
+    } catch {
+      // Ignore DOM head restrictions
+    }
+  }, [appState.view]);
+
   // Ctrl+Shift+A shortcut for Admin Studio
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

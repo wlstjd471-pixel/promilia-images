@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://promilia-archive.netlify.app/sitemap.xml
