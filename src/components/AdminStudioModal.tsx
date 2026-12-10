@@ -592,11 +592,11 @@ export function AdminStudioModal({
     .filter((x) => !q || x.item.name.toLowerCase().includes(q) || x.key.toLowerCase().includes(q))
     .slice(0, 80);
 
-  // Gate: Require verified Supabase Admin Login (or show Netlify/Supabase setup guide if env vars unset)
+  // Gate: Require verified Supabase Admin Login
   if (!isAdmin) {
     return (
       <div
-        className="fixed inset-0 z-50 bg-[#0A162D]/60 backdrop-blur-xs flex items-center justify-center p-4"
+        className="fixed inset-0 z-50 bg-[#0B0907]/82 backdrop-blur-md flex items-center justify-center p-4"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
@@ -605,12 +605,12 @@ export function AdminStudioModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="admin-gate-title"
-          className="w-full max-w-md rounded-xl bg-white border border-[#C7D6EA] shadow-2xl overflow-hidden"
+          className="w-full max-w-md rounded-2xl bg-[#181411] border border-[#DEBD8A]/25 shadow-2xl overflow-hidden"
         >
-          <div className="px-5 py-3.5 bg-[#0F1E38] text-white flex items-center justify-between">
+          <div className="px-5 py-3.5 bg-[#13100D] border-b border-[#DEBD8A]/14 text-[#F7F1E8] flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#F4D382]" />
-              <h2 id="admin-gate-title" className="text-sm font-extrabold">
+              <ShieldCheck className="w-4 h-4 text-[#E5B969]" />
+              <h2 id="admin-gate-title" className="text-sm font-extrabold text-[#F7F1E8]">
                 Supabase 관리자 스튜디오 로그인
               </h2>
             </div>
@@ -618,7 +618,7 @@ export function AdminStudioModal({
               type="button"
               onClick={onClose}
               aria-label="닫기"
-              className="p-1 text-white/80 hover:text-white cursor-pointer"
+              className="p-1 text-[#A89886] hover:text-[#F7F1E8] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -626,9 +626,9 @@ export function AdminStudioModal({
 
           <div className="p-5 space-y-4">
             {!isSupabaseConfigured ? (
-              <div className="space-y-3 text-xs text-[#425573] leading-relaxed">
-                <div className="rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] p-3.5 text-[#1E3A8A] space-y-1.5">
-                  <div className="font-extrabold inline-flex items-center gap-1.5">
+              <div className="space-y-3 text-xs text-[#CFC0AE] leading-relaxed">
+                <div className="rounded-xl bg-[#221A11] border border-[#E5B969]/32 p-3.5 text-[#EFE3CE] space-y-1.5">
+                  <div className="font-extrabold inline-flex items-center gap-1.5 text-[#E5B969]">
                     <Database className="w-4 h-4 shrink-0" />
                     Supabase 프로젝트 연결 대기 중
                   </div>
@@ -639,18 +639,18 @@ export function AdminStudioModal({
                 </div>
                 <ol className="list-decimal list-inside space-y-1.5">
                   <li>
-                    <strong>Supabase</strong> 무료 프로젝트 생성 후 SQL Editor에서{' '}
-                    <span className="font-mono font-bold text-[#0F1E38]">supabase/schema.sql</span>{' '}
+                    <strong className="text-[#F7F1E8]">Supabase</strong> 무료 프로젝트 생성 후 SQL Editor에서{' '}
+                    <span className="font-mono font-bold text-[#E5B969]">supabase/schema.sql</span>{' '}
                     실행
                   </li>
                   <li>
-                    <strong>Authentication → Users</strong>에서 관리자 계정(
-                    <span className="font-mono">{BOOTSTRAPPED_ADMIN_EMAIL}</span>) 생성
+                    <strong className="text-[#F7F1E8]">Authentication → Users</strong>에서 관리자 계정(
+                    <span className="font-mono text-[#F5DC9C]">{BOOTSTRAPPED_ADMIN_EMAIL}</span>) 생성
                   </li>
                   <li>
-                    <strong>Netlify → Environment variables</strong>에{' '}
-                    <span className="font-mono font-bold text-[#0F1E38]">VITE_SUPABASE_URL</span>,{' '}
-                    <span className="font-mono font-bold text-[#0F1E38]">
+                    <strong className="text-[#F7F1E8]">Netlify → Environment variables</strong>에{' '}
+                    <span className="font-mono font-bold text-[#E5B969]">VITE_SUPABASE_URL</span>,{' '}
+                    <span className="font-mono font-bold text-[#E5B969]">
                       VITE_SUPABASE_ANON_KEY
                     </span>{' '}
                     등록 후 재배포
@@ -660,16 +660,16 @@ export function AdminStudioModal({
                   href="https://supabase.com/dashboard"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full h-10 rounded-lg bg-[#0F1E38] hover:bg-[#193058] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                  className="w-full h-10 rounded-lg bg-[#E5B969] hover:bg-[#F1CA7E] text-[#14100C] text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
                 >
                   Supabase 대시보드 열기
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
             ) : authUser ? (
-              <div className="rounded-lg bg-[#FFF7ED] border border-[#FED7AA] p-3.5 text-xs text-[#9A3412] space-y-2">
+              <div className="rounded-xl bg-[#2B1F14] border border-[#D98E45]/40 p-3.5 text-xs text-[#F5D6B2] space-y-2">
                 <div>
-                  현재 로그인 계정: <strong>{authUser.email}</strong>
+                  현재 로그인 계정: <strong className="text-[#F7F1E8]">{authUser.email}</strong>
                 </div>
                 <p>
                   이 계정에는 사이트 관리자 권한이 없습니다. Supabase{' '}
@@ -680,7 +680,7 @@ export function AdminStudioModal({
                 <button
                   type="button"
                   onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white border border-[#FDBA74] text-[#9A3412] font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#1D1814] border border-[#D98E45]/45 text-[#F5D6B2] font-bold cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   다른 계정으로 전환
@@ -688,16 +688,16 @@ export function AdminStudioModal({
               </div>
             ) : (
               <>
-                <p className="text-xs text-[#425573] leading-relaxed">
+                <p className="text-xs text-[#C7B8A6] leading-relaxed">
                   Supabase 관리자 계정으로 로그인하면 홈페이지 문구, 공지, 최근 소식, 배너·일러스트를
-                  수정하고 <strong className="text-[#0F1E38]">모든 방문자에게 즉시 반영</strong>할 수
+                  수정하고 <strong className="text-[#F7F1E8]">모든 방문자에게 즉시 반영</strong>할 수
                   있습니다.
                 </p>
 
                 <form onSubmit={handleEmailSignIn} className="space-y-3">
                   <label className="block space-y-1">
-                    <span className="text-xs font-bold text-[#0F1E38] inline-flex items-center gap-1">
-                      <Mail className="w-3.5 h-3.5 text-[#154EC2]" />
+                    <span className="text-xs font-bold text-[#E6DBD0] inline-flex items-center gap-1">
+                      <Mail className="w-3.5 h-3.5 text-[#E5B969]" />
                       관리자 이메일
                     </span>
                     <input
@@ -706,12 +706,12 @@ export function AdminStudioModal({
                       autoComplete="email"
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
-                      className="w-full h-10 px-3 rounded-lg border border-[#C7D6EA] text-sm text-[#0F1E38]"
+                      className="w-full h-10 px-3 rounded-lg border border-[#DEBD8A]/22 bg-[#120F0C] text-sm text-[#F5EFE6]"
                     />
                   </label>
                   <label className="block space-y-1">
-                    <span className="text-xs font-bold text-[#0F1E38] inline-flex items-center gap-1">
-                      <KeyRound className="w-3.5 h-3.5 text-[#154EC2]" />
+                    <span className="text-xs font-bold text-[#E6DBD0] inline-flex items-center gap-1">
+                      <KeyRound className="w-3.5 h-3.5 text-[#E5B969]" />
                       비밀번호
                     </span>
                     <input
@@ -721,25 +721,25 @@ export function AdminStudioModal({
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       placeholder="Supabase Users에 등록한 비밀번호"
-                      className="w-full h-10 px-3 rounded-lg border border-[#C7D6EA] text-sm text-[#0F1E38]"
+                      className="w-full h-10 px-3 rounded-lg border border-[#DEBD8A]/22 bg-[#120F0C] text-sm text-[#F5EFE6] placeholder:text-[#8A7B6B]"
                     />
                   </label>
                   <button
                     type="submit"
                     disabled={authBusy}
-                    className="w-full h-10 rounded-lg bg-[#1D63E8] hover:bg-[#154EC2] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                    className="w-full h-10 rounded-lg bg-[#E5B969] hover:bg-[#F1CA7E] text-[#14100C] text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                   >
                     <LogIn className="w-4 h-4" />
                     {authBusy ? '로그인 확인 중...' : '이메일로 관리자 로그인'}
                   </button>
                 </form>
 
-                <div className="pt-2 border-t border-[#E6EEF8]">
+                <div className="pt-2 border-t border-[#DEBD8A]/14">
                   <button
                     type="button"
                     disabled={authBusy}
                     onClick={handleGoogleSignIn}
-                    className="w-full h-9 rounded-lg border border-[#C7D6EA] bg-[#F8FBFF] hover:bg-[#EDF4FF] text-[#154EC2] text-xs font-bold cursor-pointer disabled:opacity-60"
+                    className="w-full h-9 rounded-lg border border-[#DEBD8A]/22 bg-[#211B16] hover:bg-[#2C241D] text-[#E6DBD0] text-xs font-bold cursor-pointer disabled:opacity-60"
                   >
                     Google 계정으로 로그인 (Supabase Google Auth 활성 시)
                   </button>
@@ -754,7 +754,7 @@ export function AdminStudioModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#0A162D]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-50 bg-[#0B0907]/82 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -763,18 +763,18 @@ export function AdminStudioModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="admin-studio-title"
-        className="w-full max-w-5xl max-h-[90vh] rounded-xl bg-white border border-[#C7D6EA] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-5xl max-h-[90vh] rounded-2xl bg-[#181411] border border-[#DEBD8A]/25 shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Top Studio Bar */}
-        <div className="px-5 py-3.5 bg-[#0F1E38] text-white flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 bg-[#13100D] border-b border-[#DEBD8A]/14 text-[#F7F1E8] flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 font-mono text-[11px] font-semibold text-[#F4D382]">
+            <div className="flex items-center gap-2 font-mono text-[11px] font-semibold text-[#E5B969]">
               <span>ADMIN CMS STUDIO</span>
-              <span className="inline-flex items-center gap-1 text-[#86EFAC]">
+              <span className="inline-flex items-center gap-1 text-[#8CC49E]">
                 <Cloud className="w-3 h-3" /> Supabase DB + Storage CDN 연동됨
               </span>
             </div>
-            <h2 id="admin-studio-title" className="text-base font-extrabold mt-0.5 truncate">
+            <h2 id="admin-studio-title" className="text-base font-extrabold text-[#F7F1E8] mt-0.5 truncate">
               홈페이지 편집 · 최근 소식 · 미디어 스튜디오
             </h2>
           </div>
@@ -783,16 +783,16 @@ export function AdminStudioModal({
             <button
               type="button"
               onClick={onForceCloudRefresh}
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#E0EEFF] cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#221C17] hover:bg-[#2E261E] border border-[#DEBD8A]/18 text-xs font-semibold text-[#E6DBD0] cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               클라우드 새로고침
             </button>
-            <span className="hidden md:inline text-xs text-[#C8DAFA]">{authUser?.email}</span>
+            <span className="hidden md:inline text-xs text-[#9E8D7B]">{authUser?.email}</span>
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-xs font-semibold text-white cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#221C17] hover:bg-[#2E261E] border border-[#DEBD8A]/18 text-xs font-semibold text-[#F5EFE6] cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               로그아웃
@@ -801,7 +801,7 @@ export function AdminStudioModal({
               type="button"
               onClick={onClose}
               aria-label="관리자 스튜디오 닫기"
-              className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
+              className="p-1.5 rounded-lg text-[#A89886] hover:text-[#F7F1E8] hover:bg-[#27201A] cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -809,7 +809,7 @@ export function AdminStudioModal({
         </div>
 
         {/* 4 Studio Tabs */}
-        <div className="px-5 py-2.5 bg-[#F6F9FE] border-b border-[#E3ECF7] flex flex-wrap gap-1.5">
+        <div className="px-5 py-2.5 bg-[#15110E] border-b border-[#DEBD8A]/14 flex flex-wrap gap-1.5">
           {(
             [
               ['site', '1. 홈페이지 편집'],
@@ -824,8 +824,8 @@ export function AdminStudioModal({
               onClick={() => setTab(k)}
               className={`px-3 py-1.5 rounded-md text-xs font-bold cursor-pointer ${
                 tab === k
-                  ? 'bg-[#0F1E38] text-white'
-                  : 'bg-white border border-[#D6E2F1] text-[#425573] hover:border-[#1D63E8]'
+                  ? 'bg-[#E5B969] text-[#14100C]'
+                  : 'bg-[#211B16] border border-[#DEBD8A]/18 text-[#CFC0AE] hover:border-[#E5B969]/55 hover:text-[#F7F1E8]'
               }`}
             >
               {lbl}
@@ -833,46 +833,46 @@ export function AdminStudioModal({
           ))}
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 bg-[#F4F7FC] space-y-4">
+        <div className="flex-1 overflow-y-auto p-5 bg-[#120F0C] space-y-4">
           {/* TAB 1: Live Homepage CMS */}
           {tab === 'site' && (
             <form onSubmit={handleSaveSiteContent} className="space-y-4">
-              <div className="rounded-xl bg-white border border-[#D6E2F1] p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E6EEF8]">
+              <div className="rounded-xl bg-[#181411] border border-[#DEBD8A]/16 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#DEBD8A]/14">
                   <div>
-                    <h3 className="text-sm font-extrabold text-[#0F1E38]">
+                    <h3 className="text-sm font-extrabold text-[#F5EFE6]">
                       상단 실시간 공지 바 &amp; 히어로 영역
                     </h3>
-                    <p className="text-xs text-[#667999] mt-0.5">
+                    <p className="text-xs text-[#A89886] mt-0.5">
                       저장 버튼을 누르면 새로고침 없이도 접속 중인 모든 유저 화면에 즉시 반영됩니다.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setSiteDraft(DEFAULT_SITE_CONTENT)}
-                    className="px-3 py-1.5 rounded-md border border-[#D6E2F1] text-xs font-bold text-[#425573] hover:border-[#1D63E8] cursor-pointer"
+                    className="px-3 py-1.5 rounded-md border border-[#DEBD8A]/22 bg-[#211B16] text-xs font-bold text-[#E6DBD0] hover:border-[#E5B969] cursor-pointer"
                   >
                     기본 문구 불러오기
                   </button>
                 </div>
 
                 {/* Live Notice Bar Settings */}
-                <div className="rounded-lg bg-[#F7FAFF] border border-[#DCE6F5] p-4 space-y-3">
-                  <label className="inline-flex items-center gap-2 text-xs font-extrabold text-[#0F1E38] cursor-pointer">
+                <div className="rounded-xl bg-[#15110E] border border-[#DEBD8A]/14 p-4 space-y-3">
+                  <label className="inline-flex items-center gap-2 text-xs font-extrabold text-[#F5EFE6] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={siteDraft.noticeEnabled}
                       onChange={(e) =>
                         setSiteDraft((p) => ({ ...p, noticeEnabled: e.target.checked }))
                       }
-                      className="w-4 h-4 accent-[#1D63E8]"
+                      className="w-4 h-4 accent-[#E5B969]"
                     />
                     사이트 상단 실시간 공지 바 표시
                   </label>
 
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                     <div>
-                      <label className="block text-[11px] font-bold text-[#546885] mb-1">
+                      <label className="block text-[11px] font-bold text-[#A89886] mb-1">
                         말머리 태그
                       </label>
                       <input
@@ -882,11 +882,11 @@ export function AdminStudioModal({
                         onChange={(e) =>
                           setSiteDraft((p) => ({ ...p, noticeTag: e.target.value }))
                         }
-                        className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] bg-white text-xs text-[#0F1E38]"
+                        className="w-full h-9 px-3 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-xs text-[#F5EFE6]"
                       />
                     </div>
                     <div className="md:col-span-2">
-                      <label className="block text-[11px] font-bold text-[#546885] mb-1">
+                      <label className="block text-[11px] font-bold text-[#A89886] mb-1">
                         공지 내용 (최대 260자)
                       </label>
                       <input
@@ -896,11 +896,11 @@ export function AdminStudioModal({
                         onChange={(e) =>
                           setSiteDraft((p) => ({ ...p, noticeText: e.target.value }))
                         }
-                        className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] bg-white text-xs text-[#0F1E38]"
+                        className="w-full h-9 px-3 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-xs text-[#F5EFE6]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-[#546885] mb-1">
+                      <label className="block text-[11px] font-bold text-[#A89886] mb-1">
                         클릭 시 이동 메뉴
                       </label>
                       <select
@@ -911,7 +911,7 @@ export function AdminStudioModal({
                             noticeLinkTab: e.target.value as SiteContent['noticeLinkTab'],
                           }))
                         }
-                        className="w-full h-9 px-2.5 rounded-lg border border-[#C7D6EA] bg-white text-xs text-[#0F1E38]"
+                        className="w-full h-9 px-2.5 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-xs text-[#F5EFE6]"
                       >
                         <option value="news">최근 소식</option>
                         <option value="eval">파티 측정기</option>
@@ -927,7 +927,7 @@ export function AdminStudioModal({
                 {/* Hero Text */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold text-[#324663] mb-1">
+                    <label className="block text-xs font-bold text-[#CFC0AE] mb-1">
                       영문 상단 슬로건
                     </label>
                     <input
@@ -937,11 +937,11 @@ export function AdminStudioModal({
                       onChange={(e) =>
                         setSiteDraft((p) => ({ ...p, heroEyebrow: e.target.value }))
                       }
-                      className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] text-sm text-[#0F1E38]"
+                      className="w-full h-9 px-3 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-sm text-[#F5EFE6]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#324663] mb-1">
+                    <label className="block text-xs font-bold text-[#CFC0AE] mb-1">
                       하단 문의 이메일
                     </label>
                     <input
@@ -951,13 +951,13 @@ export function AdminStudioModal({
                       onChange={(e) =>
                         setSiteDraft((p) => ({ ...p, footerContactEmail: e.target.value }))
                       }
-                      className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] text-sm text-[#0F1E38]"
+                      className="w-full h-9 px-3 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-sm text-[#F5EFE6]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#324663] mb-1">
+                  <label className="block text-xs font-bold text-[#CFC0AE] mb-1">
                     홈 메인 타이틀 (최대 140자)
                   </label>
                   <input
@@ -965,12 +965,12 @@ export function AdminStudioModal({
                     maxLength={140}
                     value={siteDraft.heroTitle}
                     onChange={(e) => setSiteDraft((p) => ({ ...p, heroTitle: e.target.value }))}
-                    className="w-full h-10 px-3 rounded-lg border border-[#C7D6EA] text-sm font-bold text-[#0F1E38]"
+                    className="w-full h-10 px-3 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-sm font-bold text-[#F5EFE6]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#324663] mb-1">
+                  <label className="block text-xs font-bold text-[#CFC0AE] mb-1">
                     홈 소개 문구 (최대 400자)
                   </label>
                   <textarea
@@ -980,12 +980,12 @@ export function AdminStudioModal({
                     onChange={(e) =>
                       setSiteDraft((p) => ({ ...p, heroSubtitle: e.target.value }))
                     }
-                    className="w-full p-3 rounded-lg border border-[#C7D6EA] text-sm text-[#0F1E38]"
+                    className="w-full p-3 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-sm text-[#F5EFE6]"
                   />
                 </div>
 
                 {/* 3 Editorial Meta Cards */}
-                <div className="pt-3 border-t border-[#E6EEF8] grid grid-cols-1 lg:grid-cols-3 gap-3">
+                <div className="pt-3 border-t border-[#DEBD8A]/14 grid grid-cols-1 lg:grid-cols-3 gap-3">
                   {(
                     [
                       ['01. 메타 기준 카드', 'metaCard1Title', 'metaCard1Body'],
@@ -993,8 +993,11 @@ export function AdminStudioModal({
                       ['03. 인자 원칙 카드', 'metaCard3Title', 'metaCard3Body'],
                     ] as const
                   ).map(([lbl, titleKey, bodyKey]) => (
-                    <div key={titleKey} className="rounded-lg bg-[#F8FAFE] border border-[#E2EAF6] p-3 space-y-2">
-                      <div className="text-[11px] font-bold text-[#154EC2]">{lbl}</div>
+                    <div
+                      key={titleKey}
+                      className="rounded-xl bg-[#15110E] border border-[#DEBD8A]/14 p-3 space-y-2"
+                    >
+                      <div className="text-[11px] font-bold text-[#E5B969]">{lbl}</div>
                       <input
                         type="text"
                         maxLength={80}
@@ -1002,7 +1005,7 @@ export function AdminStudioModal({
                         onChange={(e) =>
                           setSiteDraft((p) => ({ ...p, [titleKey]: e.target.value }))
                         }
-                        className="w-full h-8 px-2.5 rounded border border-[#C7D6EA] bg-white text-xs font-bold text-[#0F1E38]"
+                        className="w-full h-8 px-2.5 rounded border border-[#DEBD8A]/20 bg-[#120F0C] text-xs font-bold text-[#F5EFE6]"
                       />
                       <textarea
                         rows={3}
@@ -1011,7 +1014,7 @@ export function AdminStudioModal({
                         onChange={(e) =>
                           setSiteDraft((p) => ({ ...p, [bodyKey]: e.target.value }))
                         }
-                        className="w-full p-2.5 rounded border border-[#C7D6EA] bg-white text-xs text-[#324663]"
+                        className="w-full p-2.5 rounded border border-[#DEBD8A]/20 bg-[#120F0C] text-xs text-[#CFC0AE]"
                       />
                     </div>
                   ))}
@@ -1021,7 +1024,7 @@ export function AdminStudioModal({
                   <button
                     type="submit"
                     disabled={savingSite}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#1D63E8] hover:bg-[#154EC2] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#E5B969] hover:bg-[#F1CA7E] text-[#14100C] text-sm font-extrabold cursor-pointer disabled:opacity-60"
                   >
                     <Save className="w-4 h-4" />
                     {savingSite ? '저장 중...' : '저장하고 모든 유저에게 즉시 반영'}
@@ -1035,10 +1038,10 @@ export function AdminStudioModal({
           {tab === 'news' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               {/* Post List */}
-              <div className="lg:col-span-5 rounded-xl bg-white border border-[#D6E2F1] overflow-hidden flex flex-col max-h-[66vh]">
-                <div className="p-3.5 bg-[#F8FBFF] border-b border-[#E3ECF7] flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#0F1E38]">
-                    <Newspaper className="w-4 h-4 text-[#154EC2]" />
+              <div className="lg:col-span-5 rounded-xl bg-[#181411] border border-[#DEBD8A]/16 overflow-hidden flex flex-col max-h-[66vh]">
+                <div className="p-3.5 bg-[#15110E] border-b border-[#DEBD8A]/14 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#F5EFE6]">
+                    <Newspaper className="w-4 h-4 text-[#E5B969]" />
                     등록 소식 ({sortedNews.length})
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -1046,21 +1049,21 @@ export function AdminStudioModal({
                       type="button"
                       disabled={seedingNews}
                       onClick={handleSeedCuratedNews}
-                      className="px-2.5 py-1 rounded bg-[#EDF4FF] hover:bg-[#DCE9FF] text-[#154EC2] text-[11px] font-bold cursor-pointer disabled:opacity-60"
+                      className="px-2.5 py-1 rounded bg-[#2A2014] hover:bg-[#382B1B] border border-[#E5B969]/30 text-[#F5DC9C] text-[11px] font-bold cursor-pointer disabled:opacity-60"
                     >
                       {seedingNews ? '동기화 중...' : '기본 소식 DB 동기화'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setNewsForm(createEmptyNewsForm())}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0F1E38] text-white text-[11px] font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#E5B969] text-[#14100C] text-[11px] font-extrabold cursor-pointer"
                     >
                       <Plus className="w-3 h-3" />새 글
                     </button>
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto divide-y divide-[#EEF3FA]">
+                <div className="flex-1 overflow-y-auto divide-y divide-[#DEBD8A]/10">
                   {sortedNews.map((post) => {
                     const isSelected = newsForm.id === post.id;
                     const inCloud = cloudNewsIds.has(post.id);
@@ -1068,7 +1071,7 @@ export function AdminStudioModal({
                       <div
                         key={post.id}
                         className={`p-3 flex items-start justify-between gap-2 ${
-                          isSelected ? 'bg-[#EDF4FF]' : 'hover:bg-[#F8FAFE]'
+                          isSelected ? 'bg-[#261E16]' : 'hover:bg-[#1E1915]'
                         }`}
                       >
                         <button
@@ -1077,15 +1080,15 @@ export function AdminStudioModal({
                           className="text-left flex-1 min-w-0 space-y-1 cursor-pointer"
                         >
                           <div className="flex items-center gap-1.5 text-[11px] font-bold">
-                            {post.pinned && <Pin className="w-3 h-3 text-[#8C6416]" />}
-                            <span className="text-[#154EC2]">{post.category}</span>
-                            <span className="font-mono text-[#667999]">{post.publishedDate}</span>
+                            {post.pinned && <Pin className="w-3 h-3 text-[#E5B969]" />}
+                            <span className="text-[#D98E45]">{post.category}</span>
+                            <span className="font-mono text-[#9E8D7B]">{post.publishedDate}</span>
                             {!post.published && (
-                              <span className="text-[#92400E] bg-[#FEF3C7] px-1 rounded">초안</span>
+                              <span className="text-[#F5DC9C] bg-[#382914] px-1 rounded">초안</span>
                             )}
-                            {inCloud && <CheckCircle2 className="w-3 h-3 text-[#0F6E56]" />}
+                            {inCloud && <CheckCircle2 className="w-3 h-3 text-[#8CC49E]" />}
                           </div>
-                          <div className="text-xs font-extrabold text-[#0F1E38] line-clamp-2">
+                          <div className="text-xs font-extrabold text-[#F5EFE6] line-clamp-2">
                             {post.title}
                           </div>
                         </button>
@@ -1094,7 +1097,7 @@ export function AdminStudioModal({
                             type="button"
                             onClick={() => handleDeleteNewsPost(post.id)}
                             aria-label={`${post.title} 삭제`}
-                            className="p-1.5 rounded text-[#B91C1C] hover:bg-[#FEE2E2] cursor-pointer shrink-0"
+                            className="p-1.5 rounded text-[#F4A090] hover:bg-[#43231D] cursor-pointer shrink-0"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1108,18 +1111,18 @@ export function AdminStudioModal({
               {/* Post Editor Form */}
               <form
                 onSubmit={handleSaveNewsPost}
-                className="lg:col-span-7 rounded-xl bg-white border border-[#D6E2F1] p-5 space-y-3"
+                className="lg:col-span-7 rounded-xl bg-[#181411] border border-[#DEBD8A]/16 p-5 space-y-3"
               >
-                <div className="flex items-center justify-between pb-2 border-b border-[#E6EEF8]">
-                  <h3 className="text-sm font-extrabold text-[#0F1E38] inline-flex items-center gap-1.5">
-                    <PenSquare className="w-4 h-4 text-[#154EC2]" />
+                <div className="flex items-center justify-between pb-2 border-b border-[#DEBD8A]/14">
+                  <h3 className="text-sm font-extrabold text-[#F5EFE6] inline-flex items-center gap-1.5">
+                    <PenSquare className="w-4 h-4 text-[#E5B969]" />
                     {newsForm.isExistingCloud ? '등록 소식 수정' : '새 소식 작성 / 게시'}
                   </h3>
-                  <span className="font-mono text-[11px] text-[#667999]">{newsForm.id}</span>
+                  <span className="font-mono text-[11px] text-[#9E8D7B]">{newsForm.id}</span>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#324663] mb-1">제목</label>
+                  <label className="block text-xs font-bold text-[#CFC0AE] mb-1">제목</label>
                   <input
                     type="text"
                     required
@@ -1127,19 +1130,19 @@ export function AdminStudioModal({
                     value={newsForm.title}
                     onChange={(e) => setNewsForm((p) => ({ ...p, title: e.target.value }))}
                     placeholder="예: 12월 17일 5★ 미나모토 치요 업데이트 및 패치노트 정리"
-                    className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] text-sm font-bold text-[#0F1E38]"
+                    className="w-full h-9 px-3 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-sm font-bold text-[#F5EFE6] placeholder:text-[#8A7B6B]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
-                    <label className="block text-xs font-bold text-[#324663] mb-1">분류</label>
+                    <label className="block text-xs font-bold text-[#CFC0AE] mb-1">분류</label>
                     <select
                       value={newsForm.category}
                       onChange={(e) =>
                         setNewsForm((p) => ({ ...p, category: e.target.value as NewsCategory }))
                       }
-                      className="w-full h-9 px-2.5 rounded-lg border border-[#C7D6EA] text-xs font-bold text-[#0F1E38]"
+                      className="w-full h-9 px-2.5 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-xs font-bold text-[#F5EFE6]"
                     >
                       {NEWS_CATEGORIES.map((c) => (
                         <option key={c} value={c}>
@@ -1149,7 +1152,7 @@ export function AdminStudioModal({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#324663] mb-1">
+                    <label className="block text-xs font-bold text-[#CFC0AE] mb-1">
                       날짜 (YYYY-MM-DD)
                     </label>
                     <input
@@ -1161,11 +1164,11 @@ export function AdminStudioModal({
                         setNewsForm((p) => ({ ...p, publishedDate: e.target.value }))
                       }
                       placeholder="2026-12-08"
-                      className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] font-mono text-xs text-[#0F1E38]"
+                      className="w-full h-9 px-3 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] font-mono text-xs text-[#F5EFE6]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#324663] mb-1">출처 이름</label>
+                    <label className="block text-xs font-bold text-[#CFC0AE] mb-1">출처 이름</label>
                     <input
                       type="text"
                       required
@@ -1173,14 +1176,14 @@ export function AdminStudioModal({
                       value={newsForm.sourceName}
                       onChange={(e) => setNewsForm((p) => ({ ...p, sourceName: e.target.value }))}
                       placeholder="넥슨 공식 공지"
-                      className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] text-xs text-[#0F1E38]"
+                      className="w-full h-9 px-3 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-xs text-[#F5EFE6]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-xs font-bold text-[#324663] mb-1">
+                    <label className="block text-xs font-bold text-[#CFC0AE] mb-1">
                       출처 링크 (선택, https://...)
                     </label>
                     <input
@@ -1189,11 +1192,11 @@ export function AdminStudioModal({
                       value={newsForm.sourceUrl}
                       onChange={(e) => setNewsForm((p) => ({ ...p, sourceUrl: e.target.value }))}
                       placeholder="https://www.nexon.com"
-                      className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] text-xs text-[#0F1E38]"
+                      className="w-full h-9 px-3 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-xs text-[#F5EFE6] placeholder:text-[#8A7B6B]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#324663] mb-1">
+                    <label className="block text-xs font-bold text-[#CFC0AE] mb-1">
                       태그 (쉼표 구분, 최대 6개)
                     </label>
                     <input
@@ -1201,13 +1204,13 @@ export function AdminStudioModal({
                       value={newsForm.tagsText}
                       onChange={(e) => setNewsForm((p) => ({ ...p, tagsText: e.target.value }))}
                       placeholder="패치노트, 도산소옥, 편의성"
-                      className="w-full h-9 px-3 rounded-lg border border-[#C7D6EA] text-xs text-[#0F1E38]"
+                      className="w-full h-9 px-3 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-xs text-[#F5EFE6] placeholder:text-[#8A7B6B]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#324663] mb-1">
+                  <label className="block text-xs font-bold text-[#CFC0AE] mb-1">
                     한눈에 보는 요약 (목록 카드 표시)
                   </label>
                   <textarea
@@ -1217,12 +1220,12 @@ export function AdminStudioModal({
                     value={newsForm.summary}
                     onChange={(e) => setNewsForm((p) => ({ ...p, summary: e.target.value }))}
                     placeholder="핵심 내용을 1~2문장으로 요약해 주세요."
-                    className="w-full p-2.5 rounded-lg border border-[#C7D6EA] text-xs text-[#0F1E38]"
+                    className="w-full p-2.5 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-xs text-[#F5EFE6] placeholder:text-[#8A7B6B]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#324663] mb-1">
+                  <label className="block text-xs font-bold text-[#CFC0AE] mb-1">
                     상세 본문 (줄바꿈 유지)
                   </label>
                   <textarea
@@ -1232,18 +1235,18 @@ export function AdminStudioModal({
                     value={newsForm.body}
                     onChange={(e) => setNewsForm((p) => ({ ...p, body: e.target.value }))}
                     placeholder="패치 상세 내역, 이벤트 일정, 추천 조합 참고 포인트를 작성해 주세요."
-                    className="w-full p-3 rounded-lg border border-[#C7D6EA] text-xs leading-relaxed text-[#0F1E38]"
+                    className="w-full p-3 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-xs leading-relaxed text-[#F5EFE6] placeholder:text-[#8A7B6B]"
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E6EEF8]">
-                  <div className="flex items-center gap-4 text-xs font-bold text-[#324663]">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#DEBD8A]/14">
+                  <div className="flex items-center gap-4 text-xs font-bold text-[#CFC0AE]">
                     <label className="inline-flex items-center gap-1.5 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={newsForm.pinned}
                         onChange={(e) => setNewsForm((p) => ({ ...p, pinned: e.target.checked }))}
-                        className="w-4 h-4 accent-[#B6882C]"
+                        className="w-4 h-4 accent-[#E5B969]"
                       />
                       상단 주요 고정
                     </label>
@@ -1254,7 +1257,7 @@ export function AdminStudioModal({
                         onChange={(e) =>
                           setNewsForm((p) => ({ ...p, published: e.target.checked }))
                         }
-                        className="w-4 h-4 accent-[#1D63E8]"
+                        className="w-4 h-4 accent-[#D98E45]"
                       />
                       전체 공개 게시
                     </label>
@@ -1263,7 +1266,7 @@ export function AdminStudioModal({
                   <button
                     type="submit"
                     disabled={savingNews}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1D63E8] hover:bg-[#154EC2] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#E5B969] hover:bg-[#F1CA7E] text-[#14100C] text-xs font-extrabold cursor-pointer disabled:opacity-60"
                   >
                     <Save className="w-3.5 h-3.5" />
                     {savingNews ? '저장 중...' : '소식 저장 및 즉시 게시'}
@@ -1283,8 +1286,8 @@ export function AdminStudioModal({
                     onClick={() => setMediaSubTab('banners')}
                     className={`px-3 py-1.5 rounded-md text-xs font-bold cursor-pointer ${
                       mediaSubTab === 'banners'
-                        ? 'bg-[#1D63E8] text-white'
-                        : 'bg-white border border-[#D6E2F1] text-[#425573]'
+                        ? 'bg-[#D98E45] text-[#14100C]'
+                        : 'bg-[#211B16] border border-[#DEBD8A]/18 text-[#CFC0AE]'
                     }`}
                   >
                     홈 배너 5종
@@ -1294,14 +1297,14 @@ export function AdminStudioModal({
                     onClick={() => setMediaSubTab('illusts')}
                     className={`px-3 py-1.5 rounded-md text-xs font-bold cursor-pointer ${
                       mediaSubTab === 'illusts'
-                        ? 'bg-[#1D63E8] text-white'
-                        : 'bg-white border border-[#D6E2F1] text-[#425573]'
+                        ? 'bg-[#D98E45] text-[#14100C]'
+                        : 'bg-[#211B16] border border-[#DEBD8A]/18 text-[#CFC0AE]'
                     }`}
                   >
                     캐릭터·키보 일러스트
                   </button>
                 </div>
-                <span className="text-xs text-[#546885]">
+                <span className="text-xs text-[#A89886]">
                   {uploadingMedia
                     ? '클라우드 공유 저장 중...'
                     : '링크 입력 또는 파일 업로드 시 모든 유저에게 실시간 반영됩니다.'}
@@ -1310,12 +1313,12 @@ export function AdminStudioModal({
 
               {mediaSubTab === 'banners' ? (
                 <>
-                  <div className="rounded-lg border-2 border-dashed border-[#D6B46C] bg-[#FFFDF7] p-4 text-center space-y-2.5">
-                    <p className="text-xs font-bold text-[#0F1E38]">
-                      배경01 ~ 배경05 이미지 파일을 일괄 선택하면 자동 압축 후 1~5번 배너에 실시간 반영됩니다.
+                  <div className="rounded-xl border-2 border-dashed border-[#F4C474]/40 bg-[#1F1A1D] p-4 text-center space-y-2.5">
+                    <p className="text-xs font-bold text-[#FFE4AD]">
+                      배너 1~5번은 기본적으로 깔끔하게 비워져 있습니다. 아주르 프로밀리아 공식 일러스트(배경01~05)를 올리면 메인 히어로와 핵심 도구 카드에 즉시 적용됩니다.
                     </p>
                     <div className="flex justify-center gap-2 flex-wrap">
-                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1D63E8] text-white text-xs font-bold cursor-pointer">
+                      <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#E5B969] hover:bg-[#F1CA7E] text-[#14100C] text-xs font-extrabold cursor-pointer">
                         <Upload className="w-3.5 h-3.5" />
                         배너 일괄 업로드
                         <input
@@ -1338,7 +1341,7 @@ export function AdminStudioModal({
                           }));
                           onNotify('배너를 기본 상태로 초기화했습니다.', 'info');
                         }}
-                        className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#E6B8B8] bg-[#FFF5F5] text-xs font-bold text-[#B91C1C] cursor-pointer"
+                        className="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-[#DF866C]/35 bg-[#311A16] text-xs font-bold text-[#F4A090] cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         배너 초기화
@@ -1350,16 +1353,16 @@ export function AdminStudioModal({
                     {media.banners.map((b, i) => (
                       <div
                         key={b.id}
-                        className="rounded-lg bg-white border border-[#DCE5F2] p-3 flex flex-col gap-2"
+                        className="rounded-xl bg-[#181411] border border-[#DEBD8A]/16 p-3 flex flex-col gap-2"
                       >
-                        <div className="h-20 rounded overflow-hidden bg-[#10264F]">
+                        <div className="h-20 rounded overflow-hidden bg-[#120F0C]">
                           <PortalArtwork
                             variant={(i > 0 ? i - 1 : 0) as 0 | 1 | 2 | 3}
                             customUrl={b.url}
                             alt={b.title}
                           />
                         </div>
-                        <div className="text-xs font-extrabold text-[#0F1E38] truncate">
+                        <div className="text-xs font-extrabold text-[#F5EFE6] truncate">
                           {i + 1}. {b.title}
                         </div>
                         <input
@@ -1372,9 +1375,9 @@ export function AdminStudioModal({
                               void persistBannerAssetUrl(i, e.target.value);
                             }
                           }}
-                          className="h-8 px-2 rounded border border-[#C7D6EA] text-[11px]"
+                          className="h-8 px-2 rounded border border-[#DEBD8A]/20 bg-[#120F0C] text-[11px] text-[#F5EFE6] placeholder:text-[#8A7B6B]"
                         />
-                        <label className="text-center py-1.5 rounded bg-[#EDF4FF] hover:bg-[#1D63E8] text-[#154EC2] hover:text-white text-xs font-bold cursor-pointer transition-colors">
+                        <label className="text-center py-1.5 rounded bg-[#2A2014] hover:bg-[#E5B969] text-[#F5DC9C] hover:text-[#14100C] border border-[#E5B969]/30 text-xs font-bold cursor-pointer transition-colors">
                           파일 업로드
                           <input
                             type="file"
@@ -1399,11 +1402,11 @@ export function AdminStudioModal({
                 </>
               ) : (
                 <>
-                  <div className="rounded-lg border-2 border-dashed border-[#96BDF6] bg-[#F4F8FF] p-4 flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-xs font-bold text-[#0F1E38]">
+                  <div className="rounded-xl border-2 border-dashed border-[#D98E45]/40 bg-[#1F1812] p-4 flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-xs font-bold text-[#EFE3CE]">
                       파일명에 캐릭터 이름 또는 키보 번호(예: 도산소옥.png, 171.webp)가 포함되면 자동 매칭되어 실시간 저장됩니다.
                     </p>
-                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1D63E8] text-white text-xs font-bold cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#E5B969] hover:bg-[#F1CA7E] text-[#14100C] text-xs font-extrabold cursor-pointer">
                       <Upload className="w-3.5 h-3.5" />
                       여러 이미지 일괄 매칭
                       <input
@@ -1431,8 +1434,8 @@ export function AdminStudioModal({
                           onClick={() => setScope(s)}
                           className={`px-3 py-1.5 rounded-md text-xs font-bold cursor-pointer ${
                             scope === s
-                              ? 'bg-[#0F1E38] text-white'
-                              : 'bg-white border border-[#D6E2F1] text-[#425573]'
+                              ? 'bg-[#E5B969] text-[#14100C]'
+                              : 'bg-[#211B16] border border-[#DEBD8A]/18 text-[#CFC0AE]'
                           }`}
                         >
                           {lbl}
@@ -1445,7 +1448,7 @@ export function AdminStudioModal({
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="이름 / 키 검색..."
-                      className="h-9 px-3 rounded-lg border border-[#C7D6EA] bg-white text-xs"
+                      className="h-9 px-3 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-xs text-[#F5EFE6] placeholder:text-[#8A7B6B]"
                     />
                   </div>
 
@@ -1455,10 +1458,10 @@ export function AdminStudioModal({
                       return (
                         <div
                           key={x.key}
-                          className="rounded-lg bg-white border border-[#DCE5F2] p-2.5 flex items-center gap-2.5"
+                          className="rounded-xl bg-[#181411] border border-[#DEBD8A]/16 p-2.5 flex items-center gap-2.5"
                         >
                           <div
-                            className={`rounded-md overflow-hidden border border-[#D5E1F2] bg-[#EFF5FD] shrink-0 ${
+                            className={`rounded-md overflow-hidden border border-[#DEBD8A]/20 bg-[#120F0C] shrink-0 ${
                               x.type === 'kibo' ? 'w-12 aspect-[11/12]' : 'w-12 h-12'
                             }`}
                           >
@@ -1471,10 +1474,10 @@ export function AdminStudioModal({
                           </div>
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex items-center justify-between gap-1">
-                              <strong className="text-xs font-extrabold text-[#0F1E38] truncate">
+                              <strong className="text-xs font-extrabold text-[#F5EFE6] truncate">
                                 {x.item.name}
                               </strong>
-                              <span className="font-mono text-[10px] text-[#667999]">{x.key}</span>
+                              <span className="font-mono text-[10px] text-[#9E8D7B]">{x.key}</span>
                             </div>
                             <input
                               type="text"
@@ -1485,10 +1488,10 @@ export function AdminStudioModal({
                                   void persistIllustAssetUrl(x.key, x.type, e.target.value);
                                 }
                               }}
-                              className="w-full h-7 px-2 rounded border border-[#C7D6EA] text-[11px]"
+                              className="w-full h-7 px-2 rounded border border-[#DEBD8A]/20 bg-[#120F0C] text-[11px] text-[#F5EFE6] placeholder:text-[#8A7B6B]"
                             />
                           </div>
-                          <label className="px-2 py-1.5 rounded bg-[#EDF4FF] text-[#154EC2] text-[11px] font-bold cursor-pointer shrink-0">
+                          <label className="px-2 py-1.5 rounded bg-[#2A2014] hover:bg-[#E5B969] text-[#F5DC9C] hover:text-[#14100C] border border-[#E5B969]/30 text-[11px] font-bold cursor-pointer shrink-0 transition-colors">
                             올리기
                             <input
                               type="file"
@@ -1519,47 +1522,47 @@ export function AdminStudioModal({
           {/* TAB 4: Supabase Free Stack, Google Sheet Sync & Netlify Deployment Guide */}
           {tab === 'sync' && (
             <div className="space-y-4">
-              <div className="rounded-xl bg-white border border-[#D6E2F1] p-5 space-y-3">
+              <div className="rounded-xl bg-[#181411] border border-[#DEBD8A]/16 p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F1E38]">
-                    <Database className="w-4 h-4 text-[#154EC2]" />
+                  <div className="flex items-center gap-2 text-sm font-extrabold text-[#F5EFE6]">
+                    <Database className="w-4 h-4 text-[#E5B969]" />
                     Supabase 무료 DB · Storage CDN 운영 구조
                   </div>
                   <a
                     href="https://supabase.com/dashboard"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0F1E38] text-white text-xs font-bold"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#E5B969] text-[#14100C] text-xs font-extrabold"
                   >
                     Supabase 대시보드
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
-                <ul className="list-disc list-inside space-y-1 text-xs text-[#425573] leading-relaxed">
+                <ul className="list-disc list-inside space-y-1 text-xs text-[#C7B8A6] leading-relaxed">
                   <li>
-                    <strong>이미지 스토리지 분리:</strong> 배너·캐릭터·키보 이미지를 업로드하면
+                    <strong className="text-[#F5EFE6]">이미지 스토리지 분리:</strong> 배너·캐릭터·키보 이미지를 업로드하면
                     DB에 무거운 Base64를 넣지 않고{' '}
-                    <span className="font-mono font-bold">promilia-media</span> Storage 버킷에 WebP
+                    <span className="font-mono font-bold text-[#E5B969]">promilia-media</span> Storage 버킷에 WebP
                     파일로 저장한 뒤 경량 CDN 주소만 DB에 기록합니다.
                   </li>
                   <li>
-                    <strong>서버 측 보안(RLS):</strong> 모든 쓰기·삭제·업로드는 PostgreSQL Row
-                    Level Security(<span className="font-mono">is_promilia_admin()</span>)로 보호되어
+                    <strong className="text-[#F5EFE6]">서버 측 보안(RLS):</strong> 모든 쓰기·삭제·업로드는 PostgreSQL Row
+                    Level Security(<span className="font-mono text-[#F5DC9C]">is_promilia_admin()</span>)로 보호되어
                     인증된 관리자 외에는 변경할 수 없습니다.
                   </li>
                   <li>
-                    <strong>무료 한도:</strong> PostgreSQL DB 500MB + Storage 1GB + 월 5GB 대역폭이
+                    <strong className="text-[#F5EFE6]">무료 한도:</strong> PostgreSQL DB 500MB + Storage 1GB + 월 5GB 대역폭이
                     무료 제공되며, 일일 읽기 횟수 제한으로 막히지 않습니다.
                   </li>
                 </ul>
               </div>
 
-              <div className="rounded-xl bg-white border border-[#D6E2F1] p-5 space-y-4">
+              <div className="rounded-xl bg-[#181411] border border-[#DEBD8A]/16 p-5 space-y-4">
                 <div className="space-y-2">
-                  <h3 className="text-sm font-extrabold text-[#0F1E38]">
+                  <h3 className="text-sm font-extrabold text-[#F5EFE6]">
                     구글 시트 CSV 공유 연동 (선택 사항 · A열: key / B열: 구글 드라이브 공유 링크)
                   </h3>
-                  <p className="text-xs text-[#546885]">
+                  <p className="text-xs text-[#A89886]">
                     스토리지 직접 업로드 외에도 구글 시트 CSV 주소를 저장해 일괄 연동할 수 있습니다.
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -1569,13 +1572,13 @@ export function AdminStudioModal({
                       value={sheetUrl}
                       onChange={(e) => setSheetUrl(e.target.value)}
                       placeholder="구글 시트 [웹에 게시 → CSV] 주소 붙여넣기"
-                      className="flex-1 min-w-[240px] h-10 px-3 rounded-lg border border-[#C7D6EA] text-sm"
+                      className="flex-1 min-w-[240px] h-10 px-3 rounded-lg border border-[#DEBD8A]/20 bg-[#120F0C] text-sm text-[#F5EFE6] placeholder:text-[#8A7B6B]"
                     />
                     <button
                       type="button"
                       disabled={syncingSheet}
                       onClick={handleSheetSync}
-                      className="inline-flex items-center gap-1.5 px-4 h-10 rounded-lg bg-[#1D63E8] hover:bg-[#154EC2] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 px-4 h-10 rounded-lg bg-[#D98E45] hover:bg-[#E5B969] text-[#14100C] text-xs font-extrabold cursor-pointer disabled:opacity-60"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${syncingSheet ? 'animate-spin' : ''}`} />
                       시트 동기화 및 공유 저장
@@ -1583,17 +1586,17 @@ export function AdminStudioModal({
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-[#E6EEF8] flex flex-wrap items-center justify-between gap-3">
+                <div className="pt-4 border-t border-[#DEBD8A]/14 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={handleExportJson}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F1E38] text-white text-xs font-bold cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#E5B969] text-[#14100C] text-xs font-extrabold cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       설정·미디어 JSON 백업
                     </button>
-                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#EDF4FF] text-[#154EC2] text-xs font-bold cursor-pointer">
+                    <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#2A2014] hover:bg-[#E5B969] text-[#F5DC9C] hover:text-[#14100C] border border-[#E5B969]/30 text-xs font-bold cursor-pointer transition-colors">
                       <Upload className="w-3.5 h-3.5" />
                       백업 JSON 복원
                       <input
@@ -1607,27 +1610,27 @@ export function AdminStudioModal({
                 </div>
               </div>
 
-              <div className="rounded-xl bg-white border border-[#D6E2F1] p-5 space-y-3">
-                <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F1E38]">
-                  <Globe className="w-4 h-4 text-[#154EC2]" />
+              <div className="rounded-xl bg-[#181411] border border-[#DEBD8A]/16 p-5 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-extrabold text-[#F5EFE6]">
+                  <Globe className="w-4 h-4 text-[#E5B969]" />
                   GitHub + Netlify + Supabase 배포 체크리스트
                 </div>
-                <ol className="list-decimal list-inside space-y-1.5 text-xs text-[#425573] leading-relaxed">
+                <ol className="list-decimal list-inside space-y-1.5 text-xs text-[#C7B8A6] leading-relaxed">
                   <li>
                     Supabase SQL Editor에서 프로젝트 내{' '}
-                    <span className="font-mono font-bold text-[#0F1E38]">supabase/schema.sql</span>{' '}
+                    <span className="font-mono font-bold text-[#E5B969]">supabase/schema.sql</span>{' '}
                     전체 실행(테이블·RLS·스토리지 버킷 자동 생성).
                   </li>
                   <li>
-                    Supabase <strong>Authentication → Users → Add user</strong>에서 관리자 이메일(
-                    <span className="font-mono">{BOOTSTRAPPED_ADMIN_EMAIL}</span>)과 비밀번호 등록
+                    Supabase <strong className="text-[#F7F1E8]">Authentication → Users → Add user</strong>에서 관리자 이메일(
+                    <span className="font-mono text-[#F5DC9C]">{BOOTSTRAPPED_ADMIN_EMAIL}</span>)과 비밀번호 등록
                     (Auto Confirm User 체크).
                   </li>
                   <li>
                     GitHub 저장소를 Netlify에 연결하고{' '}
-                    <strong>Site configuration → Environment variables</strong>에{' '}
-                    <span className="font-mono font-bold text-[#0F1E38]">VITE_SUPABASE_URL</span>과{' '}
-                    <span className="font-mono font-bold text-[#0F1E38]">
+                    <strong className="text-[#F7F1E8]">Site configuration → Environment variables</strong>에{' '}
+                    <span className="font-mono font-bold text-[#E5B969]">VITE_SUPABASE_URL</span>과{' '}
+                    <span className="font-mono font-bold text-[#E5B969]">
                       VITE_SUPABASE_ANON_KEY
                     </span>
                     만 입력한 뒤 배포하면 완료됩니다.

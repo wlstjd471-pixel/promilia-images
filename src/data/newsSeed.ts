@@ -10,10 +10,10 @@ export const NEWS_CATEGORIES: NewsCategory[] = [
 ];
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
-  heroEyebrow: 'AZUR PROMILIA · STARBORN ARCHIVE',
-  heroTitle: '푸른 하늘바다와 별빛의 연대기, 아주르 프로밀리아 전략 서고',
+  heroEyebrow: 'AZUR PROMILIA · STRATEGY HUB',
+  heroTitle: '별빛과 키보가 함께하는 아주르 프로밀리아 전략 허브',
   heroSubtitle:
-    '2026년 12월 10일 기준 1.1 테섭 신캐·키보 유출 및 오두막 80칸 개편, 노노 2돌 파괴덱 밸런스 이슈, 24인 티어표와 216종 키보 인자 공방을 한곳에서 확인하세요.',
+    '2026년 12월 10일 기준 1.1 테섭 신캐·키보 유출 및 오두막 80칸 개편, 노노 2돌 파괴덱 밸런스 이슈, 24인 티어표와 216종 키보 인자 세팅을 한곳에서 확인하세요.',
   noticeEnabled: true,
   noticeTag: '12/10 최신',
   noticeText:

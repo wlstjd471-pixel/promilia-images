@@ -56,34 +56,33 @@ export function SolverView({
   );
 
   return (
-    <div className="space-y-6">
-      {/* Owned Roster Selection & Solver Config */}
-      <section className="rpg-card rounded-2xl p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <div className="space-y-7">
+      {/* Unboxed 2026 Editorial Masthead + Owned Character Pool */}
+      <section className="pb-6 border-b border-[#DEBD8A]/16 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <div className="font-celestial text-[11px] font-bold text-[#855D14] tracking-[0.16em]">
-              GRAND FORMATION OBSERVATORY
+            <div className="font-celestial text-[11px] font-bold text-[#F4C474] tracking-[0.18em]">
+              AUTO FORMATION · 1~5 PARTY SOLVER
             </div>
-            <h1 className="font-fantasy text-2xl sm:text-[28px] font-bold text-[#111D36] mt-0.5">
+            <h1 className="font-fantasy text-3xl sm:text-[34px] font-extrabold text-[#FAF4EE] mt-1">
               1~5파티 자동 편성 (메인딜러 핀 지원)
             </h1>
-            <p className="text-sm text-[#40516E] mt-1">
-              보유 캐릭터(<strong>{ownedSet.size}명</strong>)만으로 전역 중복 없이 최적 파티와 검증
-              키보를 자동 매칭합니다.
+            <p className="text-sm text-[#CFC0B6] mt-1.5">
+              보유 캐릭터(<strong className="text-[#F4C474]">{ownedSet.size}명</strong>)만으로 전역 중복 없이 최적 파티와 검증 키보를 자동 매칭합니다.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => onSetOwnedPreset([...DEFAULT_OWNED])}
-              className="px-3 py-1.5 rounded-lg bg-[#F1F5FB] hover:bg-[#E2ECF9] text-xs font-bold text-[#324663] cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#1E1915] hover:bg-[#29211B] border border-[#DEBD8A]/20 text-xs font-bold text-[#EFE5D8] cursor-pointer transition-colors"
             >
               추천 보유 세팅
             </button>
             <button
               type="button"
               onClick={() => onSetOwnedPreset(CHARACTERS.map((c) => c.id))}
-              className="px-3 py-1.5 rounded-lg bg-[#F1F5FB] hover:bg-[#E2ECF9] text-xs font-bold text-[#324663] cursor-pointer"
+              className="px-3 py-1.5 rounded-lg bg-[#1E1915] hover:bg-[#29211B] border border-[#DEBD8A]/20 text-xs font-bold text-[#EFE5D8] cursor-pointer transition-colors"
             >
               전체 선택
             </button>
@@ -93,7 +92,7 @@ export function SolverView({
                 onSetOwnedPreset([]);
                 onClearPins();
               }}
-              className="px-3 py-1.5 rounded-lg border border-[#E6B8B8] bg-[#FFF5F5] text-xs font-bold text-[#B91C1C] cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-[#DF866C]/35 bg-[#311A16] hover:bg-[#43231D] text-xs font-bold text-[#F4A090] cursor-pointer transition-colors"
             >
               초기화
             </button>
@@ -110,13 +109,13 @@ export function SolverView({
                 type="button"
                 aria-pressed={on}
                 onClick={() => onToggleOwned(c.id)}
-                className={`text-left rounded-lg border overflow-hidden transition-colors cursor-pointer ${
+                className={`text-left rounded-xl border overflow-hidden transition-all cursor-pointer ${
                   on
-                    ? 'border-[#1D63E8] bg-[#EDF4FF] ring-1 ring-[#1D63E8]'
-                    : 'border-[#DCE5F2] bg-white hover:border-[#9EBBE0] opacity-75 hover:opacity-100'
+                    ? 'border-[#E5B969] bg-[#241D17] ring-1 ring-[#E5B969]/55 opacity-100'
+                    : 'border-[#DEBD8A]/14 bg-[#16120F] hover:border-[#DEBD8A]/40 opacity-70 hover:opacity-95'
                 }`}
               >
-                <div className="relative h-24 w-full bg-[#F3F7FC] overflow-hidden border-b border-[#E3ECF7]">
+                <div className="relative h-24 w-full bg-[#120F0D] overflow-hidden border-b border-[#DEBD8A]/12">
                   <ArchivalPortrait
                     type="char"
                     item={c}
@@ -124,21 +123,23 @@ export function SolverView({
                     variant="thumb"
                   />
                   <span
-                    className={`absolute top-1.5 right-1.5 w-5 h-5 rounded flex items-center justify-center text-white ${
-                      on ? 'bg-[#1D63E8]' : 'bg-white/85 border border-[#B8CBE3]'
+                    className={`absolute top-1.5 right-1.5 w-5 h-5 rounded flex items-center justify-center ${
+                      on
+                        ? 'bg-[#E5B969] text-[#14100C]'
+                        : 'bg-[#120F0D]/85 border border-[#DEBD8A]/28 text-transparent'
                     }`}
                   >
-                    {on && <Check className="w-3.5 h-3.5" />}
+                    {on && <Check className="w-3.5 h-3.5 stroke-[2.8]" />}
                   </span>
                 </div>
                 <div className="p-2">
-                  <div className="text-xs font-extrabold text-[#0F1E38] truncate">{c.name}</div>
+                  <div className="text-xs font-extrabold text-[#F5EFE6] truncate">{c.name}</div>
                   <div className="flex items-center gap-1 text-[11px] mt-0.5">
                     <span className="font-bold" style={{ color: ROLE_COLORS[c.role].text }}>
                       {c.role}
                     </span>
-                    <span className="text-[#B8CBE3]">·</span>
-                    <span className="text-[#546885]">{c.mainAttr}</span>
+                    <span className="text-[#574A3E]">·</span>
+                    <span className="text-[#B5A594]">{c.mainAttr}</span>
                   </div>
                 </div>
               </button>
@@ -147,11 +148,11 @@ export function SolverView({
         </div>
 
         {/* Party Count & Slot-1 Pin Bar */}
-        <div className="pt-4 border-t border-[#E3ECF7] space-y-4">
+        <div className="pt-4 border-t border-[#DEBD8A]/12 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-extrabold text-[#0F1E38] mr-1">목표 파티 수</span>
-              <div className="flex items-center gap-1 p-1 rounded-lg bg-[#EDF3FB]">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-sm font-extrabold text-[#F5EFE6] mr-1">목표 파티 수</span>
+              <div className="flex items-center gap-1 p-1 rounded-lg bg-[#15110E] border border-[#DEBD8A]/18">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button
                     key={n}
@@ -159,15 +160,15 @@ export function SolverView({
                     onClick={() => onSetSolverCount(n)}
                     className={`px-3 py-1.5 rounded-md text-xs font-bold whitespace-nowrap cursor-pointer ${
                       solverCount === n
-                        ? 'bg-[#1D63E8] text-white'
-                        : 'text-[#425573] hover:text-[#0F1E38]'
+                        ? 'bg-[#E5B969] text-[#14100C]'
+                        : 'text-[#B5A594] hover:text-[#F5EFE6]'
                     }`}
                   >
                     {n}파티
                   </button>
                 ))}
               </div>
-              <span className="text-xs font-semibold text-[#667999] tabular-nums ml-1">
+              <span className="text-xs font-semibold text-[#9E8D7B] tabular-nums ml-1">
                 필요 {solverCount * 3}명 / 보유 {ownedSet.size}명
               </span>
             </div>
@@ -180,23 +181,23 @@ export function SolverView({
                   'success'
                 )
               }
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#1D63E8] hover:bg-[#154EC2] text-white text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-[#C8943C] via-[#E8BF71] to-[#C8943C] hover:from-[#D5A147] hover:to-[#D5A147] text-[#14100C] text-xs font-extrabold cursor-pointer transition-colors"
             >
               <Sparkles className="w-3.5 h-3.5" />
               편성 결과 확인
             </button>
           </div>
 
-          <div className="rounded-lg bg-[#F5F9FF] border border-[#DCE5F2] p-4 space-y-3">
+          <div className="rounded-xl bg-[#181411] border border-[#DEBD8A]/18 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#154EC2]">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#E5B969]">
                 <Pin className="w-3.5 h-3.5" />
                 <span>파티별 1슬롯 메인딜러 고정(핀) — 변경 즉시 2·3슬롯과 키보 재편성</span>
               </div>
               <button
                 type="button"
                 onClick={onClearPins}
-                className="text-xs font-bold text-[#546885] hover:text-[#0F1E38] cursor-pointer"
+                className="text-xs font-bold text-[#B5A594] hover:text-[#E5B969] cursor-pointer"
               >
                 핀 모두 해제
               </button>
@@ -211,13 +212,13 @@ export function SolverView({
                 return (
                   <div
                     key={pi}
-                    className={`rounded-lg bg-white border p-2.5 space-y-1.5 ${
-                      curPin ? 'border-[#1D63E8]' : 'border-[#DCE5F2]'
+                    className={`rounded-lg bg-[#201A15] border p-2.5 space-y-1.5 ${
+                      curPin ? 'border-[#E5B969]/60' : 'border-[#DEBD8A]/12'
                     }`}
                   >
                     <label
                       htmlFor={`solver-pin-${pi}`}
-                      className="block font-mono text-[11px] font-bold text-[#546885]"
+                      className="block font-mono text-[11px] font-bold text-[#B5A594]"
                     >
                       PARTY 0{pi + 1} · 1슬롯
                     </label>
@@ -225,15 +226,11 @@ export function SolverView({
                       id={`solver-pin-${pi}`}
                       value={curPin}
                       onChange={(e) => onSetPin(pi, e.target.value || null)}
-                      className="w-full h-9 px-2 rounded-md border border-[#C7D6EA] bg-[#F8FAFE] text-xs font-bold text-[#0F1E38]"
+                      className="w-full h-9 px-2 rounded-md border border-[#DEBD8A]/22 bg-[#14100D] text-xs font-bold text-[#F5EFE6]"
                     >
                       <option value="">자동 추천 메인딜러</option>
                       {ownedSorted.map((c) => (
-                        <option
-                          key={c.id}
-                          value={c.id}
-                          disabled={otherPins.has(c.id)}
-                        >
+                        <option key={c.id} value={c.id} disabled={otherPins.has(c.id)}>
                           {c.name} ({c.role} · {c.baseTier})
                           {otherPins.has(c.id) ? ' [타 파티 고정]' : ''}
                         </option>
@@ -249,7 +246,7 @@ export function SolverView({
 
       {/* Full-Width 3-Column Party Results */}
       {parties.length === 0 ? (
-        <div className="rounded-xl bg-white border border-[#D6E2F1] p-12 text-center text-sm font-bold text-[#B91C1C]">
+        <div className="warm-surface rounded-2xl p-12 text-center text-sm font-bold text-[#F4A090]">
           보유 캐릭터를 1명 이상 선택해 주세요.
         </div>
       ) : (
@@ -259,26 +256,26 @@ export function SolverView({
             return (
               <article
                 key={p.num}
-                className={`rpg-card rounded-2xl overflow-hidden ${
-                  p.pinned ? 'border-[#C6973C]' : ''
+                className={`warm-surface rounded-2xl overflow-hidden ${
+                  p.pinned ? 'border-[#E5B969]/55' : ''
                 }`}
               >
                 <div
                   className={`px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-3 ${
                     p.pinned
-                      ? 'bg-[#FBF4E1] border-[#E5D3A7]'
-                      : 'bg-[#FAF6EC] border-[#E6DEC9]'
+                      ? 'bg-[#251D14] border-[#E5B969]/35'
+                      : 'bg-[#16120F] border-[#DEBD8A]/12'
                   }`}
                 >
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-mono text-xs font-extrabold px-2.5 py-1 rounded bg-[#0A152E] text-[#F5DC93]">
+                    <span className="font-mono text-xs font-extrabold px-2.5 py-1 rounded bg-[#E5B969] text-[#14100C]">
                       PARTY 0{p.num}
                     </span>
-                    <h2 className="font-fantasy text-lg font-bold text-[#111D36]">
+                    <h2 className="font-fantasy text-lg font-bold text-[#F5EFE6]">
                       {p.mainName} 중심 파티
                     </h2>
                     {p.pinned && (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#8C6416]">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#E5B969]">
                         <Pin className="w-3 h-3" /> 1슬롯 고정
                       </span>
                     )}
@@ -287,7 +284,7 @@ export function SolverView({
                     >
                       {tierMeta.label}
                     </span>
-                    <span className="font-mono text-xs font-bold text-[#154EC2] tabular-nums">
+                    <span className="font-mono text-xs font-bold text-[#E5B969] tabular-nums">
                       시너지 {p.ev.score}점
                     </span>
                   </div>
@@ -297,7 +294,7 @@ export function SolverView({
                     onClick={() =>
                       onSendPartyToEvaluator(p.slots, `PARTY ${p.num} (${p.mainName} 파티)`)
                     }
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#1D63E8] hover:bg-[#154EC2] text-white text-xs font-bold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#282019] hover:bg-[#E5B969] border border-[#E5B969]/40 text-[#F5EFE6] hover:text-[#14100C] text-xs font-extrabold transition-colors cursor-pointer"
                   >
                     측정기로 보내기
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -313,23 +310,23 @@ export function SolverView({
                       return (
                         <div
                           key={si}
-                          className={`rounded-lg border p-3.5 flex flex-col justify-between gap-3.5 ${
+                          className={`rounded-xl border p-3.5 flex flex-col justify-between gap-3.5 ${
                             si === 0
-                              ? 'border-[#EAD9B0] bg-[#FFFDF8]'
-                              : 'border-[#E3ECF7] bg-[#FAFBFD]'
+                              ? 'border-[#E5B969]/38 bg-[#221B15]'
+                              : 'border-[#DEBD8A]/14 bg-[#1B1612]'
                           }`}
                         >
                           <div className="flex items-center justify-between text-[11px] font-bold">
-                            <span className={si === 0 ? 'text-[#8C6416]' : 'text-[#154EC2]'}>
+                            <span className={si === 0 ? 'text-[#E5B969]' : 'text-[#C8B9A6]'}>
                               {si === 0 ? 'SLOT 01 · 메인 딜러' : `SLOT 0${si + 1} · 서포터`}
                             </span>
-                            {c && <span className="text-[#546885]">{c.baseTier}</span>}
+                            {c && <span className="text-[#9E8D7B]">{c.baseTier}</span>}
                           </div>
 
                           {c ? (
                             <>
                               <div className="flex items-center gap-3">
-                                <div className="w-20 h-24 rounded-lg overflow-hidden border border-[#D6E2F1] shrink-0">
+                                <div className="w-20 h-24 rounded-lg overflow-hidden border border-[#DEBD8A]/18 bg-[#14100D] shrink-0">
                                   <ArchivalPortrait
                                     type="char"
                                     item={c}
@@ -338,7 +335,7 @@ export function SolverView({
                                   />
                                 </div>
                                 <div className="min-w-0 flex-1 space-y-1">
-                                  <div className="text-base font-extrabold text-[#0F1E38] truncate">
+                                  <div className="text-base font-extrabold text-[#F5EFE6] truncate">
                                     {c.name}
                                   </div>
                                   <div className="flex flex-wrap items-center gap-x-1.5 text-xs">
@@ -348,21 +345,21 @@ export function SolverView({
                                     >
                                       {c.role}
                                     </span>
-                                    <span className="text-[#B8CBE3]">·</span>
+                                    <span className="text-[#574A3E]">·</span>
                                     <ElementLabel attr={c.mainAttr} />
                                     {c.subAttr && (
                                       <>
-                                        <span className="text-[#B8CBE3]">/</span>
+                                        <span className="text-[#574A3E]">/</span>
                                         <ElementLabel attr={c.subAttr} />
                                       </>
                                     )}
                                   </div>
-                                  <p className="text-xs text-[#546885] line-clamp-2">{c.desc}</p>
+                                  <p className="text-xs text-[#C7B8A6] line-clamp-2">{c.desc}</p>
                                 </div>
                               </div>
 
-                              <div className="pt-3 border-t border-[#E6EEF8] flex items-center gap-3">
-                                <div className="w-[60px] aspect-[11/12] rounded-lg overflow-hidden border border-[#D5E1F2] bg-[#EFF5FD] shrink-0">
+                              <div className="pt-3 border-t border-[#DEBD8A]/12 flex items-center gap-3">
+                                <div className="w-[60px] aspect-[11/12] rounded-lg overflow-hidden border border-[#DEBD8A]/18 bg-[#14100D] shrink-0">
                                   {k && (
                                     <ArchivalPortrait
                                       type="kibo"
@@ -373,7 +370,7 @@ export function SolverView({
                                   )}
                                 </div>
                                 <div className="min-w-0 flex-1 space-y-0.5">
-                                  <div className="text-xs font-extrabold text-[#0F1E38] truncate">
+                                  <div className="text-xs font-extrabold text-[#F5EFE6] truncate">
                                     {k ? `No.${k.code} ${k.name}` : '키보 미장착'}
                                   </div>
                                   {k && (
@@ -381,7 +378,7 @@ export function SolverView({
                                       <ElementLabel attr={k.mainAttr} />
                                       {catInfo && (
                                         <>
-                                          <span className="text-[#B8CBE3]">·</span>
+                                          <span className="text-[#574A3E]">·</span>
                                           <span
                                             className="font-semibold"
                                             style={{ color: catInfo.color }}
@@ -394,19 +391,19 @@ export function SolverView({
                                   )}
                                   <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-bold">
                                     <span
-                                      style={{ color: SHINY_TEXT_COLORS[s.shiny] || '#425573' }}
+                                      style={{ color: SHINY_TEXT_COLORS[s.shiny] || '#CFC0AE' }}
                                     >
                                       반짝: {s.shiny}
                                     </span>
                                     {k && k.markEffect !== '없음' && (
-                                      <span className="text-[#8C6416]">· {k.markEffect}</span>
+                                      <span className="text-[#E5B969]">· {k.markEffect}</span>
                                     )}
                                   </div>
                                 </div>
                               </div>
                             </>
                           ) : (
-                            <div className="py-12 text-center text-xs font-semibold text-[#7D91B0]">
+                            <div className="py-12 text-center text-xs font-semibold text-[#8A7A69]">
                               남은 보유 캐릭터 없음 (빈 슬롯)
                             </div>
                           )}
@@ -415,9 +412,9 @@ export function SolverView({
                     })}
                   </div>
 
-                  <div className="rounded-lg bg-[#F6F9FE] border border-[#E3ECF7] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-xs font-semibold text-[#324663]">{p.explain}</p>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-[#0F766E]">
+                  <div className="rounded-xl bg-[#15110E] border border-[#DEBD8A]/12 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-xs font-semibold text-[#D3C5B5]">{p.explain}</p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold text-[#8CC49E]">
                       {p.ev.coverage
                         .filter((x) => x.on)
                         .map((x) => (

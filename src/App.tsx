@@ -2,12 +2,13 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bell, Copy, Lock, Mail, Menu, X } from 'lucide-react';
 import { AdminStudioModal, type AdminStudioTab } from './components/AdminStudioModal';
 import { CharactersView } from './components/CharactersView';
+import { CommandSearchModal } from './components/CommandSearchModal';
 import { EvaluatorView } from './components/EvaluatorView';
 import { HomeView } from './components/HomeView';
 import { KiboDexView } from './components/KiboDexView';
 import { NewsView } from './components/NewsView';
 import { CharPickerModal, KiboPickerModal } from './components/PickerModals';
-import { StarCompassMark } from './components/PromiliaArtwork';
+import { FireflyField, StarCompassMark } from './components/PromiliaArtwork';
 import { SolverView } from './components/SolverView';
 import { DEFAULT_OWNED, getChar, isMainRole } from './data/characters';
 import { getKibo } from './data/kibos';
@@ -181,7 +182,28 @@ export default function App() {
   const [adminEditNewsId, setAdminEditNewsId] = useState<string | null>(null);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  // 2026 Global Archive Command Palette Shortcut (Cmd/Ctrl+K or '/')
+  useEffect(() => {
+    const onGlobalKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setGlobalSearchOpen((v) => !v);
+        return;
+      }
+      if (e.key === '/' && !globalSearchOpen && !adminOpen) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+          e.preventDefault();
+          setGlobalSearchOpen(true);
+        }
+      }
+    };
+    window.addEventListener('keydown', onGlobalKey);
+    return () => window.removeEventListener('keydown', onGlobalKey);
+  }, [globalSearchOpen, adminOpen]);
 
   const notify = useCallback(
     (message: string, type: 'info' | 'success' | 'error' | 'warn' = 'info') => {
@@ -402,7 +424,7 @@ export default function App() {
       home: {
         title: 'PROMILIA ARCHIVE — 아주르 프로밀리아(아주프로) 아카이브 · 티어표 · 키보 도감',
         description:
-          '아주르 프로밀리아(아주프로 · Azur Promilia) 아카이브. 프로밀리아 최신 티어표, 파티 조합 측정기, 24인 캐릭터 도감, 216종 키보 인자 공방과 패치·유출 소식을 확인하세요.',
+          '아주르 프로밀리아(아주프로 · Azur Promilia) 아카이브. 프로밀리아 최신 티어표, 파티 조합 측정기, 24인 캐릭터 도감, 216종 키보 도감·인자 세팅과 패치·유출 소식을 확인하세요.',
       },
       news: {
         title: '아주르 프로밀리아(아주프로) 최근 소식 · 패치 · 유출 & 유튜브 이슈 | PROMILIA ARCHIVE',
@@ -415,17 +437,17 @@ export default function App() {
           '아주르 프로밀리아(Azur Promilia) 3인 파티 조합, 메인딜러·서포터 역할별 최적 슬롯, 키보 각인 연계 및 반짝 인자(영리한 두뇌) 시너지를 실시간 측정합니다.',
       },
       chars: {
-        title: '아주르 프로밀리아 티어표 · 24인 캐릭터 도감 (Azur Promilia Tier List) | PROMILIA ARCHIVE',
+        title: '아주르 프로밀리아 캐릭터 티어표 · 24인 도감 (Azur Promilia Tier List) | PROMILIA ARCHIVE',
         description:
           '아주르 프로밀리아(아주프로) 24인 캐릭터 0티어~2.5티어 실전 메타 티어표와 공식 스킬 연계, 추천 키보 및 파티 조합을 한눈에 비교하세요.',
       },
       dex: {
-        title: '아주르 프로밀리아 216종 키보 도감 · 인자 공방 (Promilia Kibo Dex) | PROMILIA ARCHIVE',
+        title: '아주르 프로밀리아 216종 키보 도감 · 인자 세팅 (Promilia Kibo Dex) | PROMILIA ARCHIVE',
         description:
           '아주르 프로밀리아(Azur Promilia) No.001~200A 216종 키보 도감, Lv.70/100 SSS 스탯, 속성·각인 및 선천·반짝·후천 인자작 조합을 설계하세요.',
       },
       solver: {
-        title: '아주르 프로밀리아 1~5파티 자동 편성 관측소 | PROMILIA ARCHIVE',
+        title: '아주르 프로밀리아 1~5파티 자동 편성 | PROMILIA ARCHIVE',
         description:
           '내가 보유한 아주르 프로밀리아(아주프로) 캐릭터만으로 중복 없이 1~5개 실전 엔드 콘텐츠 파티를 자동 조합하고 메인딜러를 고정할 수 있습니다.',
       },
@@ -572,25 +594,28 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Strict 3-Zone Radiant Cerulean Observatory Top Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-[#0B2354]/94 backdrop-blur-md border-b border-[#8CC8FF]/28 shadow-sm">
+    <div className="min-h-screen flex flex-col relative">
+      {/* Subtle Site-Wide Warm Starlight Fireflies */}
+      <FireflyField variant="ambient" />
+
+      {/* Strict 3-Zone 2026 Warm Velvet-Charcoal Subculture Top Bar */}
+      <header className="sticky top-0 z-40 bg-[#141112]/88 backdrop-blur-md border-b border-[#F4D6B2]/13 shadow-[0_10px_28px_-16px_rgba(0,0,0,0.85)]">
         <div className="rpg-gold-rule w-full" />
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-          {/* Zone 1: Single-line Brand Wordmark */}
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          {/* Zone 1: Single-line Modern Brand Wordmark */}
           <button
             type="button"
             onClick={() => navigate('home')}
-            className="inline-flex items-center gap-2.5 text-white whitespace-nowrap shrink-0 cursor-pointer group"
+            className="inline-flex items-center gap-2.5 text-[#FAF4EE] whitespace-nowrap shrink-0 cursor-pointer group"
           >
             <StarCompassMark className="w-6 h-6 transition-transform duration-300 group-hover:rotate-45" />
-            <span className="font-celestial text-[15px] font-bold tracking-[0.12em] text-white">
-              PROMILIA <span className="text-[#F4DA8E]">ARCHIVE</span>
+            <span className="font-celestial text-[14.5px] font-extrabold tracking-[0.12em] text-[#FAF4EE]">
+              PROMILIA <span className="text-[#F4C474]">ARCHIVE</span>
             </span>
           </button>
 
           {/* Zone 2: Clean Single-Line Nav Links */}
-          <nav aria-label="주요 메뉴" className="hidden lg:flex items-center gap-6">
+          <nav aria-label="주요 메뉴" className="hidden lg:flex items-center gap-7">
             {NAV_ITEMS.map((item) => {
               const active = appState.view === item.id;
               return (
@@ -599,13 +624,13 @@ export default function App() {
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => navigate(item.id)}
-                  className={`relative py-4 text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    active ? 'text-[#F5DC93]' : 'text-[#D4E6FF] hover:text-white'
+                  className={`relative py-5 text-[13.5px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active ? 'text-[#F4C474]' : 'text-[#CFC0B6] hover:text-[#FAF4EE]'
                   }`}
                 >
                   {item.label}
                   {active && (
-                    <span className="absolute left-0 right-0 bottom-0 h-[2.5px] bg-gradient-to-r from-[#7CC8FF] via-[#F6DF9C] to-[#7CC8FF]" />
+                    <span className="absolute left-0 right-0 bottom-0 h-[2px] bg-gradient-to-r from-[#F4C474] to-[#F2917D] rounded-full" />
                   )}
                 </button>
               );
@@ -617,7 +642,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigate(appState.view === 'evaluator' ? 'solver' : 'evaluator')}
-              className="hidden sm:inline-flex items-center px-4 py-2 rounded-lg bg-gradient-to-r from-[#C89632] via-[#E5BE63] to-[#C89632] hover:from-[#D6A43D] hover:to-[#D6A43D] text-[#0A1F47] text-xs font-extrabold tracking-tight transition-all shadow-xs whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex items-center px-4 py-2 rounded-xl bg-gradient-to-r from-[#F4C474] to-[#F2A679] hover:from-[#FFD388] hover:to-[#F7B58C] text-[#171213] text-xs font-extrabold tracking-tight transition-all shadow-xs whitespace-nowrap shrink-0 cursor-pointer"
             >
               {appState.view === 'evaluator' ? '1~5파티 편성' : '파티 측정하기'}
             </button>
@@ -627,7 +652,7 @@ export default function App() {
               aria-label={mobileMenuOpen ? '메뉴 닫기' : '메뉴 열기'}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="lg:hidden p-2 rounded-lg text-[#F5DC93] hover:bg-white/12 cursor-pointer"
+              className="lg:hidden p-2 rounded-lg text-[#F4C474] hover:bg-white/8 cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -638,7 +663,7 @@ export default function App() {
         {mobileMenuOpen && (
           <nav
             aria-label="모바일 메뉴"
-            className="lg:hidden border-t border-[#8CC8FF]/24 bg-[#0D285E] px-4 py-3 grid grid-cols-2 gap-1.5"
+            className="lg:hidden border-t border-[#F4D6B2]/13 bg-[#1A1517] px-4 py-3 grid grid-cols-2 gap-1.5"
           >
             {NAV_ITEMS.map((item) => {
               const active = appState.view === item.id;
@@ -647,10 +672,10 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => navigate(item.id)}
-                  className={`px-3 py-2.5 rounded-lg text-left text-sm font-bold cursor-pointer ${
+                  className={`px-3 py-2.5 rounded-xl text-left text-sm font-bold cursor-pointer ${
                     active
-                      ? 'bg-[#F5DC93]/18 text-[#F5DC93] border border-[#F4DA8E]/38'
-                      : 'text-[#DBEAFE] hover:bg-white/10'
+                      ? 'bg-[#F4C474]/16 text-[#F4C474] border border-[#F4C474]/38'
+                      : 'text-[#D6C8BE] hover:bg-white/6'
                   }`}
                 >
                   {item.label}
@@ -661,31 +686,9 @@ export default function App() {
         )}
       </header>
 
-      {/* Main Content Container */}
-      <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-6">
-        {/* Live Admin-Editable Sky-Crystal Notice Ribbon */}
-        {siteContent.noticeEnabled && siteContent.noticeText && (
-          <button
-            type="button"
-            onClick={() => navigate(noticeTabToView(siteContent.noticeLinkTab))}
-            className="w-full rounded-xl rpg-card hover:border-[#C9A14A] px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Bell className="w-3.5 h-3.5 text-[#1D68E8] shrink-0" />
-              <span className="font-mono text-[11px] font-extrabold text-[#8A6114] bg-[#FCF6E6] border border-[#E8D5A6] px-2 py-0.5 rounded whitespace-nowrap shrink-0">
-                {siteContent.noticeTag}
-              </span>
-              <span className="text-xs sm:text-[13px] font-semibold text-[#0F1F3D] truncate">
-                {siteContent.noticeText}
-              </span>
-            </div>
-            <span className="text-xs font-extrabold text-[#1350BE] whitespace-nowrap shrink-0">
-              확인 →
-            </span>
-          </button>
-        )}
-
-        {appState.view === 'home' && (
+      {/* Main Content — Full-Bleed Architectural Flow for Home, Editorial Container for Workbenches */}
+      {appState.view === 'home' ? (
+        <main key="home" className="relative z-10 flex-1 w-full animate-view-enter">
           <HomeView
             media={media}
             siteContent={siteContent}
@@ -696,11 +699,43 @@ export default function App() {
               navigate('news');
             }}
             onQuickStartMeta={(charId) => applyBestForCharacter(charId, true)}
+            onOpenGlobalSearch={() => setGlobalSearchOpen(true)}
           />
-        )}
+        </main>
+      ) : (
+        <main key={appState.view} className="relative z-10 flex-1 w-full animate-view-enter">
+          {/* Sleek Slim Warm Subculture Notice Ribbon for Inner Views */}
+          {siteContent.noticeEnabled && siteContent.noticeText && (
+            <div className="border-b border-[#F4D6B2]/12 bg-[#1A1517]/88">
+              <div className="max-w-[1440px] mx-auto px-4 sm:px-6">
+                <button
+                  type="button"
+                  onClick={() => navigate(noticeTabToView(siteContent.noticeLinkTab))}
+                  className="w-full py-2.5 flex items-center justify-between gap-3 text-left cursor-pointer group"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Bell className="w-3.5 h-3.5 text-[#F4C474] shrink-0" />
+                    <span className="font-mono text-[11px] font-extrabold text-[#F4C474] whitespace-nowrap shrink-0">
+                      {siteContent.noticeTag}
+                    </span>
+                    <span className="text-[#56484E] shrink-0" aria-hidden="true">
+                      |
+                    </span>
+                    <span className="text-xs font-semibold text-[#EFE3DA] group-hover:text-white truncate">
+                      {siteContent.noticeText}
+                    </span>
+                  </div>
+                  <span className="text-xs font-extrabold text-[#F4C474] whitespace-nowrap shrink-0">
+                    확인 →
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
 
-        {appState.view === 'news' && (
-          <NewsView
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-7 sm:py-9 space-y-6">
+            {appState.view === 'news' && (
+              <NewsView
             posts={allNewsPosts}
             isAdmin={isAdmin}
             selectedPostId={selectedNewsId}
@@ -883,24 +918,26 @@ export default function App() {
             onNotify={notify}
           />
         )}
-      </main>
+          </div>
+        </main>
+      )}
 
-      {/* Radiant Cerulean Observatory Footer */}
-      <footer className="bg-[#0B2354] border-t border-[#8CC8FF]/28 py-7 mt-10 text-[#D4E6FF]">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
-          <div className="space-y-1">
+      {/* 2026 Warm Velvet-Charcoal Subculture Footer */}
+      <footer className="relative z-10 bg-[#110E0F]/96 border-t border-[#F4D6B2]/13 py-8 mt-14 text-[#CFC0B6]">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-5 text-xs">
+          <div className="space-y-1.5">
             <div>
-              <strong className="font-celestial text-white tracking-[0.1em]">
-                PROMILIA <span className="text-[#F4DA8E]">ARCHIVE</span>
+              <strong className="font-celestial text-[#FAF4EE] tracking-[0.12em]">
+                PROMILIA <span className="text-[#F4C474]">ARCHIVE</span>
               </strong>
-              <span className="ml-2 text-[#B4CCF0]">
+              <span className="ml-2 text-[#BAABA2]">
                 — 아주르 프로밀리아(아주프로 · Azur Promilia) 비공식 팬 전략 아카이브 (공식 사이트가 아닙니다).
               </span>
             </div>
-            <p className="text-[#9AB7E0]">
-              프로밀리아 아카이브 · 24인 캐릭터 티어표 · 파티 조합 측정 · 216종 키보(Kibo) 도감 및 인자 공방 · 최신 패치·이슈 정리
+            <p className="text-[#A6978D]">
+              프로밀리아 아카이브 · 24인 캐릭터 티어표 · 파티 조합 측정 · 216종 키보(Kibo) 도감 및 인자 세팅 · 최신 패치·이슈 정리
             </p>
-            <p className="text-[#8DAAD6]">
+            <p className="text-[#867870]">
               게임 관련 이미지·데이터의 저작권은 원 저작권자인 © Manjuu Co., Ltd. &amp; NEXON
               Korea Corp.에 있습니다.
             </p>
@@ -909,7 +946,7 @@ export default function App() {
           <div className="flex flex-wrap items-center gap-2.5">
             <a
               href={`mailto:${contactEmail}`}
-              className="inline-flex items-center gap-1.5 text-[#F4DA8E] hover:underline font-semibold"
+              className="inline-flex items-center gap-1.5 text-[#F4C474] hover:underline font-semibold"
             >
               <Mail className="w-3.5 h-3.5" />
               오기입 제보 · 문의: {contactEmail}
@@ -917,7 +954,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleCopyEmail}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#8CC8FF]/35 hover:border-[#F4DA8E] text-[#EFF6FF] font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#201A1D] border border-[#F4D6B2]/20 hover:border-[#F4C474] text-[#F5ECE4] font-semibold cursor-pointer transition-colors"
             >
               <Copy className="w-3 h-3" />
               이메일 복사
@@ -929,7 +966,7 @@ export default function App() {
                 setAdminEditNewsId(null);
                 setAdminOpen(true);
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[#B4CCF0] hover:text-[#F4DA8E] hover:bg-white/10 font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[#BAABA2] hover:text-[#F4C474] hover:bg-white/6 font-semibold cursor-pointer transition-colors"
             >
               <Lock className="w-3 h-3" />
               {isAdmin ? '관리자 스튜디오' : '관리자'}
@@ -937,6 +974,23 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* 2026 Global Quick Search Command Palette */}
+      {globalSearchOpen && (
+        <CommandSearchModal
+          posts={publishedNewsPosts}
+          onSelectChar={(cid) => applyBestForCharacter(cid, true)}
+          onSelectKibo={(kcode) => {
+            setSelectedKiboCode(kcode);
+            navigate('dex');
+          }}
+          onSelectNews={(pid) => {
+            setSelectedNewsId(pid);
+            navigate('news');
+          }}
+          onClose={() => setGlobalSearchOpen(false)}
+        />
+      )}
 
       {/* Modals */}
       {charPickerSlot !== null && (
@@ -993,7 +1047,7 @@ export default function App() {
         />
       )}
 
-      {/* Toast Notifications */}
+      {/* Warm Obsidian Toast Notifications */}
       <div
         aria-live="polite"
         className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"
@@ -1001,14 +1055,14 @@ export default function App() {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`pointer-events-auto px-4 py-2.5 rounded-lg shadow-lg text-xs font-bold text-white ${
+            className={`pointer-events-auto px-4 py-2.5 rounded-lg shadow-xl border text-xs font-bold text-[#F5EFE6] ${
               t.type === 'success'
-                ? 'bg-[#0F5C45]'
+                ? 'bg-[#1A2B20] border-[#8CC49E]/40'
                 : t.type === 'error'
-                  ? 'bg-[#991B1B]'
+                  ? 'bg-[#361815] border-[#DF866C]/45'
                   : t.type === 'warn'
-                    ? 'bg-[#92400E]'
-                    : 'bg-[#0F1E38]'
+                    ? 'bg-[#352412] border-[#E5B969]/45'
+                    : 'bg-[#211B16] border-[#DEBD8A]/35'
             }`}
           >
             {t.message}

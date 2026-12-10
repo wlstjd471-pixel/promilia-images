@@ -34,8 +34,8 @@ export interface BestPartyBuildResult {
 export const DEFAULT_BANNERS: BannerSlot[] = [
   { id: 1, key: 'banner:1', title: '상단 메인 히어로 배너', url: '' },
   { id: 2, key: 'banner:2', title: '하단 1 · 파티 조합 측정기', url: '' },
-  { id: 3, key: 'banner:3', title: '하단 2 · 24인 캐릭터 도감', url: '' },
-  { id: 4, key: 'banner:4', title: '하단 3 · 215종 키보 인자 커스텀', url: '' },
+  { id: 3, key: 'banner:3', title: '하단 2 · 캐릭터 티어표 · 도감', url: '' },
+  { id: 4, key: 'banner:4', title: '하단 3 · 216종 키보 도감 · 인자 세팅', url: '' },
   { id: 5, key: 'banner:5', title: '하단 4 · 1~5파티 자동 편성', url: '' },
 ];
 

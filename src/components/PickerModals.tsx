@@ -81,7 +81,7 @@ export function CharPickerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#0A162D]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-50 bg-[#0B0907]/82 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -90,14 +90,14 @@ export function CharPickerModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="char-picker-title"
-        className="w-full max-w-5xl max-h-[88vh] rounded-xl bg-white border border-[#C7D6EA] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-5xl max-h-[88vh] rounded-2xl bg-[#181411] border border-[#DEBD8A]/25 shadow-2xl flex flex-col overflow-hidden"
       >
-        <div className="px-5 py-3.5 bg-[#0F1E38] text-white flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 bg-[#13100D] border-b border-[#DEBD8A]/14 text-[#F7F1E8] flex items-center justify-between gap-3">
           <div>
-            <div className="font-mono text-[11px] font-semibold text-[#F4D382]">
+            <div className="font-mono text-[11px] font-semibold text-[#E5B969]">
               SLOT 0{slotIdx + 1} · SYNERGY PICKER
             </div>
-            <h2 id="char-picker-title" className="text-base font-extrabold mt-0.5">
+            <h2 id="char-picker-title" className="text-base font-extrabold text-[#F7F1E8] mt-0.5">
               {isSupportSlot
                 ? `슬롯 ${slotIdx + 1} 서포터 선택 ${mainChar ? `(${mainChar.name} 기준 실시간 정렬)` : ''}`
                 : '슬롯 1 메인딜러 선택'}
@@ -107,19 +107,21 @@ export function CharPickerModal({
             type="button"
             onClick={onClose}
             aria-label="캐릭터 선택 창 닫기"
-            className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="p-1.5 rounded-lg text-[#B5A594] hover:text-[#F7F1E8] hover:bg-[#27201A] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="px-5 py-3 bg-[#F6F9FE] border-b border-[#E3ECF7] space-y-2.5">
+        <div className="px-5 py-3 bg-[#15110E] border-b border-[#DEBD8A]/14 space-y-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setQuickFilter('ALL')}
               className={`px-3 py-1 rounded-md text-xs font-bold cursor-pointer ${
-                quickFilter === 'ALL' ? 'bg-[#B6882C] text-white' : 'bg-white border border-[#D6E2F1] text-[#425573]'
+                quickFilter === 'ALL'
+                  ? 'bg-[#E5B969] text-[#14100C]'
+                  : 'bg-[#211B16] border border-[#DEBD8A]/18 text-[#CFC0AE] hover:text-[#F7F1E8]'
               }`}
             >
               전체 보기
@@ -128,17 +130,21 @@ export function CharPickerModal({
               type="button"
               onClick={() => setQuickFilter('TOP')}
               className={`px-3 py-1 rounded-md text-xs font-bold cursor-pointer ${
-                quickFilter === 'TOP' ? 'bg-[#B6882C] text-white' : 'bg-white border border-[#D6E2F1] text-[#425573]'
+                quickFilter === 'TOP'
+                  ? 'bg-[#E5B969] text-[#14100C]'
+                  : 'bg-[#211B16] border border-[#DEBD8A]/18 text-[#CFC0AE] hover:text-[#F7F1E8]'
               }`}
             >
               추천 상위 (0~1티어)
             </button>
-            <span className="text-[#B8CBE3] mx-1">|</span>
+            <span className="text-[#574A3E] mx-1">|</span>
             <button
               type="button"
               onClick={() => setRoleFilter('ALL')}
               className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer ${
-                roleFilter === 'ALL' ? 'bg-[#0F1E38] text-white' : 'bg-white border border-[#D6E2F1] text-[#425573]'
+                roleFilter === 'ALL'
+                  ? 'bg-[#D98E45] text-[#14100C]'
+                  : 'bg-[#211B16] border border-[#DEBD8A]/18 text-[#CFC0AE] hover:text-[#F7F1E8]'
               }`}
             >
               전체 직업
@@ -149,7 +155,9 @@ export function CharPickerModal({
                 type="button"
                 onClick={() => setRoleFilter(r)}
                 className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer ${
-                  roleFilter === r ? 'bg-[#0F1E38] text-white' : 'bg-white border border-[#D6E2F1] text-[#425573]'
+                  roleFilter === r
+                    ? 'bg-[#D98E45] text-[#14100C]'
+                    : 'bg-[#211B16] border border-[#DEBD8A]/18 text-[#CFC0AE] hover:text-[#F7F1E8]'
                 }`}
               >
                 {r}
@@ -162,7 +170,9 @@ export function CharPickerModal({
               type="button"
               onClick={() => setAttrFilter('ALL')}
               className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer ${
-                attrFilter === 'ALL' ? 'bg-[#1D63E8] text-white' : 'bg-white border border-[#D6E2F1] text-[#425573]'
+                attrFilter === 'ALL'
+                  ? 'bg-[#D98E45] text-[#14100C]'
+                  : 'bg-[#211B16] border border-[#DEBD8A]/18 text-[#CFC0AE] hover:text-[#F7F1E8]'
               }`}
             >
               전체 속성
@@ -173,7 +183,9 @@ export function CharPickerModal({
                 type="button"
                 onClick={() => setAttrFilter(a)}
                 className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer ${
-                  attrFilter === a ? 'bg-[#1D63E8] text-white' : 'bg-white border border-[#D6E2F1] text-[#425573]'
+                  attrFilter === a
+                    ? 'bg-[#D98E45] text-[#14100C]'
+                    : 'bg-[#211B16] border border-[#DEBD8A]/18 text-[#CFC0AE] hover:text-[#F7F1E8]'
                 }`}
               >
                 {a}
@@ -182,9 +194,9 @@ export function CharPickerModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 bg-[#F4F7FC] space-y-5">
+        <div className="flex-1 overflow-y-auto p-5 bg-[#120F0C] space-y-5">
           {evaluated.length === 0 ? (
-            <div className="rounded-lg bg-white border border-[#D6E2F1] p-10 text-center text-sm text-[#667999]">
+            <div className="rounded-xl bg-[#1C1713] border border-[#DEBD8A]/14 p-10 text-center text-sm text-[#A89886]">
               선택한 필터 조건에 맞는 캐릭터가 없습니다.
             </div>
           ) : (
@@ -193,9 +205,9 @@ export function CharPickerModal({
               if (!items.length) return null;
               return (
                 <div key={g.key} className="space-y-2.5">
-                  <div className="flex items-center justify-between pb-1.5 border-b border-[#DCE5F2]">
-                    <h3 className="text-xs font-extrabold text-[#0F1E38]">{g.title}</h3>
-                    <span className="text-xs font-semibold text-[#667999]">{items.length}명</span>
+                  <div className="flex items-center justify-between pb-1.5 border-b border-[#DEBD8A]/14">
+                    <h3 className="text-xs font-extrabold text-[#E5B969]">{g.title}</h3>
+                    <span className="text-xs font-semibold text-[#9E8D7B]">{items.length}명</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {items.map(({ c, ev }) => {
@@ -209,14 +221,14 @@ export function CharPickerModal({
                             onSelect(c.id);
                             onClose();
                           }}
-                          className={`text-left rounded-lg bg-white border p-3 flex flex-col gap-2 hover:border-[#1D63E8] transition-colors cursor-pointer ${
+                          className={`text-left rounded-xl bg-[#1C1713] hover:bg-[#261F19] border p-3 flex flex-col gap-2 hover:border-[#E5B969]/55 transition-colors cursor-pointer ${
                             placedIdx === slotIdx
-                              ? 'border-[#1D63E8] ring-1 ring-[#1D63E8]'
-                              : 'border-[#DCE5F2]'
+                              ? 'border-[#E5B969] ring-1 ring-[#E5B969]/55'
+                              : 'border-[#DEBD8A]/16'
                           }`}
                         >
                           <div className="flex items-center gap-3 w-full">
-                            <div className="w-16 h-20 rounded-md overflow-hidden border border-[#D6E2F1] shrink-0">
+                            <div className="w-16 h-20 rounded-md overflow-hidden border border-[#DEBD8A]/20 bg-[#120F0C] shrink-0">
                               <ArchivalPortrait
                                 type="char"
                                 item={c}
@@ -226,7 +238,7 @@ export function CharPickerModal({
                             </div>
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex items-center justify-between gap-2">
-                                <strong className="text-sm font-extrabold text-[#0F1E38] truncate">
+                                <strong className="text-sm font-extrabold text-[#F5EFE6] truncate">
                                   {c.name}
                                 </strong>
                                 <span
@@ -242,22 +254,22 @@ export function CharPickerModal({
                                 >
                                   {c.role}
                                 </span>
-                                <span className="text-[#B8CBE3]">·</span>
+                                <span className="text-[#574A3E]">·</span>
                                 <ElementLabel attr={c.mainAttr} />
                                 {c.subAttr && (
                                   <>
-                                    <span className="text-[#B8CBE3]">/</span>
+                                    <span className="text-[#574A3E]">/</span>
                                     <ElementLabel attr={c.subAttr} />
                                   </>
                                 )}
                               </div>
-                              <p className="text-xs text-[#425573] line-clamp-2 leading-snug">
+                              <p className="text-xs text-[#C7B8A6] line-clamp-2 leading-snug">
                                 {ev.reason}
                               </p>
                             </div>
                           </div>
                           {placedIdx !== -1 && (
-                            <div className="text-[11px] font-bold text-[#154EC2] text-right">
+                            <div className="text-[11px] font-bold text-[#E5B969] text-right">
                               {placedIdx === slotIdx
                                 ? '현재 슬롯 배치 중'
                                 : `슬롯 ${placedIdx + 1} 배치 중 (클릭 시 맞교환)`}
@@ -329,11 +341,11 @@ export function KiboPickerModal({
           onSelect(k.code);
           onClose();
         }}
-        className={`text-left rounded-lg bg-white border p-3 flex items-center gap-3 hover:border-[#1D63E8] transition-colors cursor-pointer ${
-          isCur ? 'border-[#1D63E8] ring-1 ring-[#1D63E8]' : 'border-[#DCE5F2]'
+        className={`text-left rounded-xl bg-[#1C1713] hover:bg-[#261F19] border p-3 flex items-center gap-3 hover:border-[#E5B969]/55 transition-colors cursor-pointer ${
+          isCur ? 'border-[#E5B969] ring-1 ring-[#E5B969]/55' : 'border-[#DEBD8A]/16'
         }`}
       >
-        <div className="w-16 aspect-[11/12] rounded-lg overflow-hidden border border-[#D5E1F2] bg-[#EFF5FD] shrink-0">
+        <div className="w-16 aspect-[11/12] rounded-lg overflow-hidden border border-[#DEBD8A]/20 bg-[#120F0C] shrink-0">
           <ArchivalPortrait
             type="kibo"
             item={k}
@@ -343,7 +355,7 @@ export function KiboPickerModal({
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center justify-between gap-2">
-            <strong className="text-sm font-extrabold text-[#0F1E38] truncate">
+            <strong className="text-sm font-extrabold text-[#F5EFE6] truncate">
               No.{k.code} {k.name}
             </strong>
             <span
@@ -354,19 +366,19 @@ export function KiboPickerModal({
           </div>
           <div className="flex flex-wrap items-center gap-x-1.5 text-xs">
             <ElementLabel attr={k.mainAttr} />
-            <span className="text-[#B8CBE3]">·</span>
+            <span className="text-[#574A3E]">·</span>
             <span
               className="font-bold"
               style={{ color: KIBO_ROLE_COLORS[k.officialRole].text }}
             >
               {k.officialRole}
             </span>
-            <span className="text-[#B8CBE3]">·</span>
+            <span className="text-[#574A3E]">·</span>
             <span className="font-semibold" style={{ color: catInfo.color }}>
               {catInfo.shortLabel}
             </span>
           </div>
-          <p className="text-xs text-[#425573] line-clamp-2 leading-snug">{ev.reason}</p>
+          <p className="text-xs text-[#C7B8A6] line-clamp-2 leading-snug">{ev.reason}</p>
         </div>
       </button>
     );
@@ -411,7 +423,7 @@ export function KiboPickerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#0A162D]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-50 bg-[#0B0907]/82 backdrop-blur-md flex items-center justify-center p-3 sm:p-5"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -420,14 +432,14 @@ export function KiboPickerModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="kibo-picker-title"
-        className="w-full max-w-5xl max-h-[88vh] rounded-xl bg-white border border-[#C7D6EA] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-5xl max-h-[88vh] rounded-2xl bg-[#181411] border border-[#DEBD8A]/25 shadow-2xl flex flex-col overflow-hidden"
       >
-        <div className="px-5 py-3.5 bg-[#0F1E38] text-white flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 bg-[#13100D] border-b border-[#DEBD8A]/14 text-[#F7F1E8] flex items-center justify-between gap-3">
           <div>
-            <div className="font-mono text-[11px] font-semibold text-[#F4D382]">
+            <div className="font-mono text-[11px] font-semibold text-[#E5B969]">
               5-ROLE KIBO PICKER · SLOT 0{slotIdx + 1}
             </div>
-            <h2 id="kibo-picker-title" className="text-base font-extrabold mt-0.5">
+            <h2 id="kibo-picker-title" className="text-base font-extrabold text-[#F7F1E8] mt-0.5">
               슬롯 {slotIdx + 1} 키보 선택 {slotChar ? `(${slotChar.name} 기준 맞춤 추천)` : ''}
             </h2>
           </div>
@@ -435,23 +447,23 @@ export function KiboPickerModal({
             type="button"
             onClick={onClose}
             aria-label="키보 선택 창 닫기"
-            className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="p-1.5 rounded-lg text-[#B5A594] hover:text-[#F7F1E8] hover:bg-[#27201A] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="px-5 py-3 bg-[#F6F9FE] border-b border-[#E3ECF7] space-y-2.5">
+        <div className="px-5 py-3 bg-[#15110E] border-b border-[#DEBD8A]/14 space-y-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex-1 min-w-[220px]">
-              <Search className="w-4 h-4 text-[#667999] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#9E8D7B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 aria-label="키보 모달 검색"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="키보 이름, 도감 번호(001~200A), 속성, 각인 검색..."
-                className="w-full h-9 pl-9 pr-3 rounded-lg border border-[#C7D6EA] bg-white text-sm text-[#0F1E38]"
+                className="w-full h-9 pl-9 pr-3 rounded-lg border border-[#DEBD8A]/22 bg-[#120F0C] text-sm text-[#F5EFE6] placeholder:text-[#8A7B6B]"
               />
             </div>
 
@@ -460,8 +472,8 @@ export function KiboPickerModal({
               onClick={() => setShowAll216((v) => !v)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer ${
                 showAll216
-                  ? 'bg-[#1D63E8] text-white'
-                  : 'bg-white border border-[#C7D6EA] text-[#0F1E38]'
+                  ? 'bg-[#D98E45] text-[#14100C]'
+                  : 'bg-[#211B16] border border-[#DEBD8A]/20 text-[#E6DBD0]'
               }`}
             >
               {showAll216 ? '5대 포지션 분류 보기' : '전체 216종 도감순 보기'}
@@ -473,7 +485,7 @@ export function KiboPickerModal({
                 onSelect(null);
                 onClose();
               }}
-              className="px-3 py-1.5 rounded-lg border border-[#E6B8B8] bg-[#FFF5F5] text-xs font-bold text-[#B91C1C] whitespace-nowrap cursor-pointer"
+              className="px-3 py-1.5 rounded-lg border border-[#DF866C]/35 bg-[#311A16] hover:bg-[#43231D] text-xs font-bold text-[#F4A090] whitespace-nowrap cursor-pointer"
             >
               장착 해제
             </button>
@@ -485,8 +497,8 @@ export function KiboPickerModal({
               onClick={() => setActiveCat('ALL')}
               className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer ${
                 activeCat === 'ALL'
-                  ? 'bg-[#0F1E38] text-white'
-                  : 'bg-white border border-[#D6E2F1] text-[#425573]'
+                  ? 'bg-[#E5B969] text-[#14100C]'
+                  : 'bg-[#211B16] border border-[#DEBD8A]/18 text-[#CFC0AE] hover:text-[#F7F1E8]'
               }`}
             >
               전체 포지션
@@ -498,8 +510,8 @@ export function KiboPickerModal({
                 onClick={() => setActiveCat(cat.key)}
                 className={`px-2.5 py-1 rounded-md text-xs font-bold cursor-pointer ${
                   activeCat === cat.key
-                    ? 'bg-[#0F1E38] text-white'
-                    : 'bg-white border border-[#D6E2F1] text-[#425573]'
+                    ? 'bg-[#E5B969] text-[#14100C]'
+                    : 'bg-[#211B16] border border-[#DEBD8A]/18 text-[#CFC0AE] hover:text-[#F7F1E8]'
                 }`}
               >
                 {cat.label}
@@ -508,17 +520,17 @@ export function KiboPickerModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 bg-[#F4F7FC] space-y-5">
+        <div className="flex-1 overflow-y-auto p-5 bg-[#120F0C] space-y-5">
           {q ? (
             searchedList.length === 0 ? (
-              <div className="rounded-lg bg-white border border-[#D6E2F1] p-10 text-center text-sm text-[#667999]">
+              <div className="rounded-xl bg-[#1C1713] border border-[#DEBD8A]/14 p-10 text-center text-sm text-[#A89886]">
                 &ldquo;{query}&rdquo;에 해당하는 키보가 없습니다.
               </div>
             ) : (
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between pb-1.5 border-b border-[#DCE5F2]">
-                  <h3 className="text-xs font-extrabold text-[#0F1E38]">전체 216종 검색 결과</h3>
-                  <span className="text-xs font-semibold text-[#667999]">
+                <div className="flex items-center justify-between pb-1.5 border-b border-[#DEBD8A]/14">
+                  <h3 className="text-xs font-extrabold text-[#E5B969]">전체 216종 검색 결과</h3>
+                  <span className="text-xs font-semibold text-[#9E8D7B]">
                     {searchedList.length}종
                   </span>
                 </div>
@@ -529,11 +541,11 @@ export function KiboPickerModal({
             )
           ) : showAll216 ? (
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between pb-1.5 border-b border-[#DCE5F2]">
-                <h3 className="text-xs font-extrabold text-[#0F1E38]">
+              <div className="flex items-center justify-between pb-1.5 border-b border-[#DEBD8A]/14">
+                <h3 className="text-xs font-extrabold text-[#E5B969]">
                   전체 216종 키보 도감순 (No.001 ~ No.200A)
                 </h3>
-                <span className="text-xs font-semibold text-[#667999]">{dexList.length}종</span>
+                <span className="text-xs font-semibold text-[#9E8D7B]">{dexList.length}종</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {dexList.map(({ k, ev }) => renderCard(k, ev))}
@@ -555,14 +567,14 @@ export function KiboPickerModal({
               if (!sliced.length) return null;
               return (
                 <div key={cat.key} className="space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[#DCE5F2]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[#DEBD8A]/14">
                     <div className="flex items-center gap-2">
                       <strong className="text-xs font-extrabold" style={{ color: cat.color }}>
                         {cat.label}
                       </strong>
-                      <span className="text-xs text-[#546885]">{cat.desc}</span>
+                      <span className="text-xs text-[#A89886]">{cat.desc}</span>
                     </div>
-                    <span className="text-xs font-semibold text-[#667999]">{sliced.length}종</span>
+                    <span className="text-xs font-semibold text-[#9E8D7B]">{sliced.length}종</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {sliced.map(({ k, ev }) => renderCard(k, ev))}

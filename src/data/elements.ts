@@ -15,17 +15,18 @@ export interface ElementMeta {
   accentBg: string;
 }
 
+// Harmonized warm-dark tone-on-tone WCAG AA/AAA readability on espresso-obsidian surfaces (#181411 ~ #211B16)
 export const ELEMENTS: Record<ElementAttr, ElementMeta> = {
-  바람: { hanja: '風', color: '#14805A', soft: '#E8F7F0', deep: '#0E5C40', accentBg: '#D1F0E2' },
-  빛:   { hanja: '光', color: '#C2820A', soft: '#FDF7E7', deep: '#8B5B06', accentBg: '#FAEBBE' },
-  번개: { hanja: '雷', color: '#6E35D9', soft: '#F2ECFD', deep: '#4E1FA6', accentBg: '#E3D5FA' },
-  물:   { hanja: '水', color: '#1769C7', soft: '#E9F3FE', deep: '#104A90', accentBg: '#CFE5FC' },
-  어둠: { hanja: '暗', color: '#6C28A8', soft: '#F5EDFC', deep: '#4C1A78', accentBg: '#E6D4F7' },
-  불:   { hanja: '火', color: '#D42E2E', soft: '#FDEEEE', deep: '#9C1C1C', accentBg: '#FAD5D5' },
-  나무: { hanja: '木', color: '#1F7A3E', soft: '#EAF6EE', deep: '#14542A', accentBg: '#D2ECD9' },
-  얼음: { hanja: '冰', color: '#0E7C94', soft: '#E7F6FA', deep: '#0A5668', accentBg: '#CCEBF3' },
-  땅:   { hanja: '地', color: '#A3541D', soft: '#FBF1E8', deep: '#753911', accentBg: '#F4DFCC' },
-  무:   { hanja: '無', color: '#4B5E78', soft: '#EEF2F7', deep: '#334155', accentBg: '#DCE4EE' },
+  바람: { hanja: '風', color: '#34B38A', soft: '#17261F', deep: '#88DFBE', accentBg: '#1F352B' },
+  빛:   { hanja: '光', color: '#E5B969', soft: '#2C2214', deep: '#F6D893', accentBg: '#3D2F1A' },
+  번개: { hanja: '雷', color: '#A78BFA', soft: '#241B2E', deep: '#D1C0FA', accentBg: '#322540' },
+  물:   { hanja: '水', color: '#60A5D8', soft: '#16222B', deep: '#9ACCEE', accentBg: '#1E303D' },
+  어둠: { hanja: '暗', color: '#C084CE', soft: '#261A28', deep: '#E2B8EC', accentBg: '#362439' },
+  불:   { hanja: '火', color: '#E06C58', soft: '#2E1815', deep: '#F6A596', accentBg: '#42221D' },
+  나무: { hanja: '木', color: '#6BB86B', soft: '#192618', deep: '#A2DCA0', accentBg: '#233622' },
+  얼음: { hanja: '冰', color: '#58B8C8', soft: '#162428', deep: '#9ADAE5', accentBg: '#1E3339' },
+  땅:   { hanja: '地', color: '#D98E45', soft: '#2C1D12', deep: '#F0BA82', accentBg: '#3F2A1A' },
+  무:   { hanja: '無', color: '#9E8D7B', soft: '#241F1B', deep: '#DCD0C2', accentBg: '#332C26' },
 };
 
 export const ALL_ATTRS: ElementAttr[] = [
@@ -41,18 +42,18 @@ export const KIBO_OFFICIAL_ROLES: KiboOfficialRole[] = ['화력', '격파', '보
 export const GRADES: AcqGeneGrade[] = ['희귀', '우수', '일반'];
 
 export const ROLE_COLORS: Record<CharRole, { text: string; dot: string }> = {
-  맹공: { text: '#B91C1C', dot: '#DC2626' },
-  폭발: { text: '#C2410C', dot: '#EA580C' },
-  파괴: { text: '#A16207', dot: '#D97706' },
-  증폭: { text: '#1D4ED8', dot: '#2563EB' },
-  부여: { text: '#047857', dot: '#059669' },
+  맹공: { text: '#F4A090', dot: '#E06C58' },
+  폭발: { text: '#F0BA82', dot: '#D98E45' },
+  파괴: { text: '#F3D284', dot: '#E5B969' },
+  증폭: { text: '#D9C2F0', dot: '#B18FD9' },
+  부여: { text: '#8FD4A8', dot: '#48AD78' },
 };
 
 export const KIBO_ROLE_COLORS: Record<KiboOfficialRole, { text: string; dot: string }> = {
-  화력: { text: '#B91C1C', dot: '#DC2626' },
-  격파: { text: '#A16207', dot: '#D97706' },
-  보조: { text: '#1D4ED8', dot: '#2563EB' },
-  회복: { text: '#047857', dot: '#059669' },
+  화력: { text: '#F4A090', dot: '#E06C58' },
+  격파: { text: '#F3D284', dot: '#E5B969' },
+  보조: { text: '#E2C99A', dot: '#C9A467' },
+  회복: { text: '#8FD4A8', dot: '#48AD78' },
 };
 
 export const TIER_SCALE: TierMeta[] = [
@@ -88,40 +89,40 @@ export const KIBO_ROLE_CATEGORIES: KiboCategoryInfo[] = [
     key: 'deal',
     label: '딜 키보',
     shortLabel: '딜',
-    color: '#B91C1C',
-    softBg: '#FEF2F2',
+    color: '#F4A090',
+    softBg: '#2C1916',
     desc: '고계수 화력 · 치명타 · 아머 파괴 직접 딜링',
   },
   {
     key: 'mark_sup',
     label: '각인 보조 키보',
     shortLabel: '각인 보조',
-    color: '#1D4ED8',
-    softBg: '#EFF6FF',
+    color: '#DFC597',
+    softBg: '#262017',
     desc: '2·3슬롯 서포터 장착 · 파티 전원 속성 각인 공급 (사운드킹개굴·악소로드·그림자숭이·썬더페더 등)',
   },
   {
     key: 'mark_partner',
     label: '각인 파트너 키보',
     shortLabel: '각인 파트너',
-    color: '#6D28D9',
-    softBg: '#F5F3FF',
+    color: '#D1C0FA',
+    softBg: '#241B2E',
     desc: '메인딜러 직접 장착 · 온필드 각인 연계·소모·스택 유지 (팬텀플라이·체인맨티스·몽화미호 등)',
   },
   {
     key: 'buff_sup',
     label: '버프 보조 키보',
     shortLabel: '버프 보조',
-    color: '#047857',
-    softBg: '#ECFDF5',
+    color: '#8FD4A8',
+    softBg: '#18261E',
     desc: '2·3슬롯 서포터 장착 · 파티 전원 공증/피증/회복 또는 적 디버프 (아마르티아·네뷸라 이온·맵닭 등)',
   },
   {
     key: 'buff_partner',
     label: '버프 파트너 키보',
     shortLabel: '버프 파트너',
-    color: '#B45309',
-    softBg: '#FFFBEB',
+    color: '#F3D284',
+    softBg: '#2B2214',
     desc: '메인딜러 직접 장착 · 장착 캐릭터 전용 피증/치확/치피/공증 (골든 아루비·활화룡·프레이자드 등)',
   },
 ];
@@ -145,26 +146,27 @@ export function tierToGroupKey(label: string): string {
   return label === '2.5티어' || label === '3티어' ? '2.5~3티어' : label;
 }
 
+// Warm Subculture Tier Badges
 export const TIER_STYLE_CLASSES: Record<TierMeta['tone'], string> = {
-  gold: 'bg-gradient-to-r from-[#8E6114] via-[#C9952D] to-[#986815] text-[#FFFDF5] border border-[#F4D98D]/65 shadow-xs',
-  amber: 'bg-gradient-to-r from-[#9E3418] to-[#C85A17] text-white border border-[#F7BA85]/50 shadow-xs',
-  azure: 'bg-gradient-to-r from-[#1346A8] to-[#1E63E0] text-white border border-[#93C5FD]/45 shadow-xs',
-  indigo: 'bg-gradient-to-r from-[#4C2B9E] to-[#6B46C1] text-white border border-[#C4B5FD]/45',
-  teal: 'bg-gradient-to-r from-[#0B6155] to-[#0F766E] text-white border border-[#99F6E4]/35',
-  slate: 'bg-[#485B78] text-white border border-[#94A3B8]/35',
-  muted: 'bg-[#E6E0D0] text-[#4C5E7A]',
+  gold: 'bg-gradient-to-r from-[#E6AC56] via-[#F7CF86] to-[#E6AC56] text-[#171213] border border-[#FFF0CB]/80 shadow-xs',
+  amber: 'bg-gradient-to-r from-[#D46B54] to-[#EE8D72] text-[#FFFBF8] border border-[#FFC4B2]/55 shadow-xs',
+  azure: 'bg-[#352620] text-[#F8DCB0] border border-[#DFB071]/45 shadow-xs',
+  indigo: 'bg-[#31253D] text-[#E4D1F8] border border-[#BC9AE4]/40',
+  teal: 'bg-[#1D3228] text-[#B6ECCB] border border-[#65C494]/40',
+  slate: 'bg-[#31282B] text-[#ECE1D8] border border-[#927F7A]/45',
+  muted: 'bg-[#241E20] text-[#BAABA2] border border-[#5D4F54]/45',
 };
 
 export const SHINY_TEXT_COLORS: Record<string, string> = {
-  '영리한 두뇌': '#9A5B06',
-  비범: '#B91C1C',
-  만능: '#5B21B6',
-  조바심: '#1D4ED8',
-  행운: '#15803D',
-  치밀: '#9D174D',
-  '기발한 생각': '#0369A1',
-  천하장사: '#C2410C',
-  단호: '#3730A3',
-  '활력 가득': '#065F46',
-  없음: '#667999',
+  '영리한 두뇌': '#F3D284',
+  비범: '#F4A090',
+  만능: '#D9C2F0',
+  조바심: '#DFC597',
+  행운: '#A2DCA0',
+  치밀: '#F2B2C6',
+  '기발한 생각': '#B8DDD3',
+  천하장사: '#F0BA82',
+  단호: '#D5C3E8',
+  '활력 가득': '#8FD4A8',
+  없음: '#9E8D7B',
 };

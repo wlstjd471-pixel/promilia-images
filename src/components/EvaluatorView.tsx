@@ -25,7 +25,7 @@ import {
   evaluateSupportForMainDealer,
   getDynamicDuos,
 } from '../utils/partyEngine';
-import { ArchivalPortrait, ElementLabel } from './PromiliaArtwork';
+import { ArchivalPortrait, ElementLabel, SpotlightCard } from './PromiliaArtwork';
 
 interface EvaluatorViewProps {
   slots: [EvalSlot, EvalSlot, EvalSlot];
@@ -101,18 +101,18 @@ export function EvaluatorView({
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Main-Dealer Quick Bar & Auto-Best Control */}
-      <section className="rpg-card rounded-2xl p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div>
-            <div className="font-celestial text-[11px] font-bold text-[#855D14] tracking-[0.16em]">
-              STARLIGHT SYNERGY ARENA
+    <div className="space-y-8">
+      {/* Unboxed 2026 Editorial Masthead & Quick Control Strip */}
+      <header className="pb-6 border-b border-[#DEBD8A]/18 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="font-celestial text-[11px] font-bold text-[#F4C474] tracking-[0.18em]">
+              PARTY BUILDER · REAL-TIME ENGINE
             </div>
-            <h1 className="font-fantasy text-2xl sm:text-[28px] font-bold text-[#111D36] mt-0.5">
+            <h1 className="font-fantasy text-3xl sm:text-[36px] font-extrabold text-[#FAF4EE] tracking-tight">
               파티 조합 측정기
             </h1>
-            <p className="text-sm text-[#40516E] mt-0.5">
+            <p className="text-sm text-[#CFC0B6] leading-relaxed">
               1슬롯 메인딜러를 기준으로 각인 수급, 반짝 인자 중복, 키보 시너지를 실시간으로 진단합니다.
             </p>
           </div>
@@ -125,19 +125,19 @@ export function EvaluatorView({
               onClick={onToggleAutoBest}
               className={`inline-flex items-center gap-2.5 px-3.5 py-2 rounded-lg border text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 autoBestOnSlot1
-                  ? 'bg-[#FBF4E1] border-[#D8B467] text-[#855D14]'
-                  : 'bg-[#F8F5EC] border-[#DDD2B8] text-[#546885]'
+                  ? 'bg-[#2A2014] border-[#E5B969]/55 text-[#F5DC9C]'
+                  : 'bg-[#1A1512] border-[#DEBD8A]/20 text-[#C7B8A6]'
               }`}
             >
               <span>1슬롯 변경 시 베스트 자동 세팅</span>
               <span
                 className={`w-8 h-4 rounded-full relative transition-colors ${
-                  autoBestOnSlot1 ? 'bg-[#B88628]' : 'bg-[#C4BEAE]'
+                  autoBestOnSlot1 ? 'bg-[#E5B969]' : 'bg-[#3D3228]'
                 }`}
               >
                 <span
-                  className={`absolute top-0.5 left-0.5 w-3 h-3 rounded-full bg-white transition-transform ${
-                    autoBestOnSlot1 ? 'translate-x-4' : 'translate-x-0'
+                  className={`absolute top-0.5 left-0.5 w-3 h-3 rounded-full transition-transform ${
+                    autoBestOnSlot1 ? 'translate-x-4 bg-[#14100C]' : 'translate-x-0 bg-[#CFC0AE]'
                   }`}
                 />
               </span>
@@ -146,7 +146,7 @@ export function EvaluatorView({
             <button
               type="button"
               onClick={onApplyBestForCurrent}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0A152E] hover:bg-[#19356B] text-[#F5DC93] text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gradient-to-r from-[#D49744] via-[#E5B969] to-[#D49744] hover:brightness-110 text-[#14100C] text-xs font-extrabold transition-all whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
               베스트 자동 세팅
@@ -155,7 +155,7 @@ export function EvaluatorView({
             <button
               type="button"
               onClick={onClearSlots}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#E6B8B8] bg-[#FFF5F5] hover:bg-[#FEE8E8] text-[#B91C1C] text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#DF866C]/35 bg-[#311A16] hover:bg-[#43231D] text-[#F4A090] text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               초기화
@@ -163,8 +163,8 @@ export function EvaluatorView({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[#ECE4D2]">
-          <span className="text-xs font-bold text-[#647592] mr-1">메인딜러 빠른 선택</span>
+        <div className="flex flex-wrap items-center gap-1.5 pt-4 border-t border-[#DEBD8A]/12">
+          <span className="text-xs font-bold text-[#9E8D7B] mr-1.5">메인딜러 빠른 선택</span>
           {QUICK_MAIN_IDS.map((cid) => {
             const c = getChar(cid);
             if (!c) return null;
@@ -176,18 +176,18 @@ export function EvaluatorView({
                 onClick={() => onQuickMainSelect(cid)}
                 className={`px-3 py-1.5 rounded-md text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-[#0A152E] text-[#F5DC93]'
-                    : 'bg-[#F3EFE4] text-[#324663] hover:bg-[#E7E0CE]'
+                    ? 'bg-[#E5B969] text-[#14100C]'
+                    : 'bg-[#1D1814] border border-[#DEBD8A]/14 text-[#CFC0AE] hover:bg-[#2A221B] hover:text-[#F7F1E8]'
                 }`}
               >
-                {c.name} <span className="opacity-75 font-medium">({c.baseTier})</span>
+                {c.name} <span className="opacity-80 font-medium">({c.baseTier})</span>
               </button>
             );
           })}
         </div>
-      </section>
+      </header>
 
-      {/* 3-Column Party Stage */}
+      {/* 3-Column Party Atelier Stage */}
       <section aria-label="파티 3슬롯 편성" className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {slots.map((slot, idx) => {
           const c = getChar(slot.charId);
@@ -198,31 +198,31 @@ export function EvaluatorView({
           const isMainSlot = idx === 0;
 
           return (
-            <div
+            <SpotlightCard
               key={idx}
-              className={`rpg-card rounded-2xl overflow-hidden flex flex-col ${
-                isMainSlot ? 'border-[#C6973C]' : ''
+              className={`rounded-2xl overflow-hidden flex flex-col ${
+                isMainSlot ? 'border-[#E5B969]/48' : ''
               }`}
             >
               {/* Slot Header */}
               <div
                 className={`px-4 py-3 border-b flex items-center justify-between gap-2 ${
                   isMainSlot
-                    ? 'bg-[#0A152E] border-[#C6973C]/45 text-white'
-                    : 'bg-[#FAF6EC] border-[#E6DEC9] text-[#111D36]'
+                    ? 'bg-[#211A13] border-[#E5B969]/30 text-[#F7F1E8]'
+                    : 'bg-[#15110E] border-[#DEBD8A]/14 text-[#EDE3D6]'
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <span
-                    className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded whitespace-nowrap ${
-                      isMainSlot ? 'bg-[#C9952D] text-[#0A152E]' : 'bg-[#0A152E] text-[#F5DC93]'
+                    className={`font-mono text-[11px] font-extrabold px-2 py-0.5 rounded whitespace-nowrap ${
+                      isMainSlot
+                        ? 'bg-[#E5B969] text-[#14100C]'
+                        : 'bg-[#251E17] text-[#E5B969] border border-[#DEBD8A]/25'
                     }`}
                   >
                     {slotMeta[idx].label}
                   </span>
-                  <span className="text-xs font-bold truncate">
-                    {slotMeta[idx].roleTitle}
-                  </span>
+                  <span className="text-xs font-bold truncate">{slotMeta[idx].roleTitle}</span>
                 </div>
                 {charTier && (
                   <span
@@ -238,7 +238,7 @@ export function EvaluatorView({
                 type="button"
                 onClick={() => onOpenCharPicker(idx)}
                 aria-label={`${slotMeta[idx].label} 캐릭터 변경 (${c ? c.name : '비어 있음'})`}
-                className="group relative h-64 sm:h-72 w-full bg-[#EDF3FB] border-b border-[#E3ECF7] overflow-hidden text-left cursor-pointer"
+                className="group relative h-64 sm:h-72 w-full bg-[#120F0C] border-b border-[#DEBD8A]/14 overflow-hidden text-left cursor-pointer"
               >
                 {c ? (
                   <>
@@ -246,56 +246,64 @@ export function EvaluatorView({
                       type="char"
                       item={c}
                       imageUrl={media.images[`char:${c.id}`]}
-                      variant="stage"
+                      variant="hero"
                     />
                     <div
-                      className="absolute inset-x-0 bottom-0 p-4 pt-12 text-white"
+                      className="absolute inset-x-0 bottom-0 p-4 pt-16 text-[#F7F1E8]"
                       style={{
                         background:
-                          'linear-gradient(to top, rgba(9, 20, 42, 0.92) 0%, rgba(9, 20, 42, 0.54) 62%, transparent 100%)',
+                          'linear-gradient(to top, rgba(17, 14, 12, 0.96) 0%, rgba(17, 14, 12, 0.72) 60%, transparent 100%)',
                       }}
                     >
                       <div className="flex items-baseline justify-between gap-2">
                         <div className="flex items-baseline gap-2 min-w-0">
-                          <span className="text-xl font-extrabold truncate">{c.name}</span>
-                          <span className="text-xs font-semibold text-[#F4D382] shrink-0">
+                          <span className="font-fantasy text-xl font-bold text-[#F7F1E8] truncate">
+                            {c.name}
+                          </span>
+                          <span className="text-xs font-semibold text-[#E5B969] shrink-0">
                             {c.rarity}
                           </span>
                         </div>
-                        <span className="text-xs font-semibold text-[#DCE8FA] group-hover:text-white whitespace-nowrap shrink-0">
+                        <span className="text-xs font-bold text-[#E5B969] group-hover:text-[#F5DC9C] whitespace-nowrap shrink-0 transition-colors">
                           변경 ▾
                         </span>
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#E4EEFC]">
-                        <span className="font-bold">{c.role}</span>
-                        <span aria-hidden="true">·</span>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[#E8DDD0]">
+                        <span className="font-bold" style={{ color: ROLE_COLORS[c.role].text }}>
+                          {c.role}
+                        </span>
+                        <span aria-hidden="true" className="text-[#DEBD8A]/35">
+                          ·
+                        </span>
                         <span>
                           {c.mainAttr}
                           {c.subAttr ? ` / ${c.subAttr}` : ' (단일)'}
                         </span>
-                        <span aria-hidden="true">·</span>
-                        <span className="text-[#B8D0F4]">{c.dmgType}</span>
+                        <span aria-hidden="true" className="text-[#DEBD8A]/35">
+                          ·
+                        </span>
+                        <span className="text-[#CFC0AE]">{c.dmgType}</span>
                       </div>
-                      <p className="mt-1 text-xs text-[#CBDBF4] truncate">{c.desc}</p>
+                      <p className="mt-1 text-xs text-[#C7B8A6] truncate">{c.desc}</p>
                     </div>
                   </>
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-[#154EC2] hover:bg-[#E4EEFC] transition-colors">
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-[#E5B969] hover:bg-[#1E1915] transition-colors">
                     <UserPlus className="w-7 h-7" />
-                    <span className="text-sm font-bold">24인 캐릭터 선택</span>
-                    <span className="text-xs text-[#667999]">{slotMeta[idx].desc}</span>
+                    <span className="text-sm font-bold text-[#F5EFE6]">24인 캐릭터 선택</span>
+                    <span className="text-xs text-[#A89886]">{slotMeta[idx].desc}</span>
                   </div>
                 )}
               </button>
 
               {/* Attached Kibo & Shiny Section */}
-              <div className="p-4 flex-1 flex flex-col justify-between gap-4 bg-white">
+              <div className="p-4 flex-1 flex flex-col justify-between gap-4 bg-[#16120F]">
                 <div className="flex gap-3.5 items-start">
                   <button
                     type="button"
                     onClick={() => onOpenKiboPicker(idx)}
                     aria-label={`${slotMeta[idx].label} 키보 변경`}
-                    className="group w-[88px] aspect-[11/12] rounded-xl border border-[#D5E1F2] hover:border-[#1D63E8] bg-[#EFF5FD] overflow-hidden shrink-0 flex items-center justify-center transition-colors cursor-pointer"
+                    className="group w-[88px] aspect-[11/12] rounded-xl border border-[#DEBD8A]/22 hover:border-[#E5B969] bg-[#120F0C] overflow-hidden shrink-0 flex items-center justify-center transition-colors cursor-pointer"
                   >
                     {k ? (
                       <ArchivalPortrait
@@ -305,21 +313,21 @@ export function EvaluatorView({
                         variant="thumb"
                       />
                     ) : (
-                      <span className="text-xs font-bold text-[#154EC2]">+ 키보</span>
+                      <span className="text-xs font-bold text-[#E5B969]">+ 키보</span>
                     )}
                   </button>
 
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-[#667999]">장착 키보</span>
+                      <span className="text-[11px] font-semibold text-[#9E8D7B]">장착 키보</span>
                       {kiboTier && (
-                        <span className="font-mono text-[11px] font-bold text-[#154EC2]">
+                        <span className="font-mono text-[11px] font-bold text-[#E5B969]">
                           {kiboTier.label}
                         </span>
                       )}
                     </div>
 
-                    <div className="text-[15px] font-extrabold text-[#0F1E38] truncate">
+                    <div className="text-[15px] font-extrabold text-[#F5EFE6] truncate">
                       {k ? `No.${k.code} ${k.name}` : '키보 미장착'}
                     </div>
 
@@ -328,11 +336,11 @@ export function EvaluatorView({
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                           {k.attrs.map((a, ai) => (
                             <React.Fragment key={a}>
-                              {ai > 0 && <span className="text-[#B8CBE3]">/</span>}
+                              {ai > 0 && <span className="text-[#574A3E]">/</span>}
                               <ElementLabel attr={a} />
                             </React.Fragment>
                           ))}
-                          <span className="text-[#B8CBE3]">·</span>
+                          <span className="text-[#574A3E]">·</span>
                           <span
                             className="font-bold"
                             style={{ color: KIBO_ROLE_COLORS[k.officialRole].text }}
@@ -341,7 +349,7 @@ export function EvaluatorView({
                           </span>
                           {catInfo && (
                             <>
-                              <span className="text-[#B8CBE3]">·</span>
+                              <span className="text-[#574A3E]">·</span>
                               <span className="font-semibold" style={{ color: catInfo.color }}>
                                 {catInfo.label}
                               </span>
@@ -349,7 +357,7 @@ export function EvaluatorView({
                           )}
                         </div>
                         {k.markEffect !== '없음' && (
-                          <div className="text-xs font-bold text-[#8C6416]">{k.markEffect}</div>
+                          <div className="text-xs font-bold text-[#E5B969]">{k.markEffect}</div>
                         )}
                       </>
                     )}
@@ -358,7 +366,7 @@ export function EvaluatorView({
                       <button
                         type="button"
                         onClick={() => onOpenKiboPicker(idx)}
-                        className="px-2.5 py-1 rounded-md bg-[#EDF4FF] hover:bg-[#1D63E8] text-[#154EC2] hover:text-white text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
+                        className="px-2.5 py-1 rounded-md bg-[#2A2014] hover:bg-[#E5B969] text-[#F5DC9C] hover:text-[#14100C] border border-[#E5B969]/35 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
                       >
                         키보 변경
                       </button>
@@ -366,7 +374,7 @@ export function EvaluatorView({
                         <button
                           type="button"
                           onClick={() => onOpenKiboDetail(k.code)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#F3F6FB] hover:bg-[#E4EDF9] text-[#324663] text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#211B16] hover:bg-[#2C241D] border border-[#DEBD8A]/16 text-[#CFC0AE] hover:text-[#F7F1E8] text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <SlidersHorizontal className="w-3 h-3" />
                           인자 커스텀
@@ -377,10 +385,10 @@ export function EvaluatorView({
                 </div>
 
                 {/* Shiny Selector */}
-                <div className="pt-3 border-t border-[#E6EEF8] flex items-center gap-3">
+                <div className="pt-3 border-t border-[#DEBD8A]/12 flex items-center gap-3">
                   <label
                     htmlFor={`shiny-select-${idx}`}
-                    className="text-xs font-bold text-[#546885] whitespace-nowrap shrink-0"
+                    className="text-xs font-bold text-[#A89886] whitespace-nowrap shrink-0"
                   >
                     반짝 인자
                   </label>
@@ -388,7 +396,7 @@ export function EvaluatorView({
                     id={`shiny-select-${idx}`}
                     value={slot.shiny}
                     onChange={(e) => onChangeShiny(idx, e.target.value)}
-                    className="flex-1 h-9 px-2.5 rounded-lg border border-[#C7D6EA] bg-[#F8FAFE] text-xs font-bold text-[#0F1E38]"
+                    className="flex-1 h-9 px-2.5 rounded-lg border border-[#DEBD8A]/22 bg-[#120F0C] text-xs font-bold text-[#F5EFE6]"
                   >
                     {SHINY_DEFS.map((sh) => (
                       <option key={sh.id} value={sh.id}>
@@ -398,23 +406,23 @@ export function EvaluatorView({
                   </select>
                   <span
                     className="text-xs font-extrabold whitespace-nowrap shrink-0"
-                    style={{ color: SHINY_TEXT_COLORS[slot.shiny] || '#425573' }}
+                    style={{ color: SHINY_TEXT_COLORS[slot.shiny] || '#C7B8A6' }}
                   >
                     {slot.shiny}
                   </span>
                 </div>
               </div>
-            </div>
+            </SpotlightCard>
           );
         })}
       </section>
 
       {/* Synergy Verdict & Coverage Panel */}
-      <section className="rpg-card rounded-2xl p-5 sm:p-6 space-y-4">
+      <section className="warm-surface rounded-2xl p-5 sm:p-6 space-y-4">
         {ev.cleverDup && (
-          <div className="rounded-lg bg-[#FFF5F5] border border-[#F3BDBD] p-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#B91C1C]">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
+          <div className="rounded-xl bg-[#311A16] border border-[#DF866C]/40 p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#FBD5CB]">
+              <AlertTriangle className="w-4 h-4 text-[#F4A090] shrink-0" />
               <span>
                 영리한 두뇌 중복 경고: 동일 파티에 2기 이상 배치되어 있습니다. 서포터 1기만 유지하세요.
               </span>
@@ -422,7 +430,7 @@ export function EvaluatorView({
             <button
               type="button"
               onClick={onFixCleverDup}
-              className="px-3 py-1.5 rounded-md bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-bold whitespace-nowrap cursor-pointer"
+              className="px-3 py-1.5 rounded-md bg-[#C4563F] hover:bg-[#A94631] text-[#FFF9F2] text-xs font-bold whitespace-nowrap cursor-pointer"
             >
               자동 교정
             </button>
@@ -432,41 +440,43 @@ export function EvaluatorView({
         {ev.mechWarnings.map((w, i) => (
           <div
             key={i}
-            className="rounded-lg bg-[#FFFBEB] border border-[#F3D892] p-3.5 flex items-center gap-2 text-sm font-semibold text-[#92400E]"
+            className="rounded-xl bg-[#2B2012] border border-[#E5B969]/38 p-3.5 flex items-center gap-2 text-sm font-semibold text-[#F5DC9C]"
           >
-            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-[#E5B969] shrink-0" />
             <span>{w}</span>
           </div>
         ))}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           {/* Score & Tier Anchor */}
-          <div className="lg:col-span-4 flex items-center gap-5 lg:border-r lg:border-[#E3ECF7] lg:pr-6">
+          <div className="lg:col-span-4 flex items-center gap-5 lg:border-r lg:border-[#DEBD8A]/14 lg:pr-6">
             <div
-              className={`min-w-[96px] py-3.5 px-4 rounded-xl text-center shrink-0 ${
-                ev.empty ? 'bg-[#E2EAF4] text-[#425573]' : TIER_STYLE_CLASSES[ev.tier.tone]
+              className={`min-w-[100px] py-3.5 px-4 rounded-xl text-center shrink-0 ${
+                ev.empty
+                  ? 'bg-[#211B16] text-[#A89886] border border-[#DEBD8A]/14'
+                  : TIER_STYLE_CLASSES[ev.tier.tone]
               }`}
             >
-              <div className="text-[11px] font-semibold opacity-90">파티 티어</div>
+              <div className="text-[11px] font-bold opacity-90">파티 티어</div>
               <div className="text-2xl font-extrabold tabular-nums mt-0.5">
                 {ev.empty ? '-' : ev.tier.label}
               </div>
             </div>
 
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex items-baseline gap-1.5">
-                <span className="font-mono text-3xl font-extrabold text-[#0F1E38] tabular-nums">
+                <span className="font-mono text-3xl font-extrabold text-[#F7F1E8] tabular-nums">
                   {ev.score}
                 </span>
-                <span className="text-sm font-semibold text-[#667999]">/ 100점</span>
+                <span className="text-sm font-semibold text-[#9E8D7B]">/ 100점</span>
               </div>
-              <div className="h-2 rounded-full bg-[#E6EEF8] overflow-hidden">
+              <div className="h-2 rounded-full bg-[#120F0C] overflow-hidden border border-[#DEBD8A]/14">
                 <div
-                  className="h-full rounded-full bg-[#1D63E8] transition-all duration-300"
+                  className="h-full rounded-full bg-gradient-to-r from-[#B97035] via-[#D98E45] to-[#E5B969] transition-all duration-300"
                   style={{ width: `${ev.score}%` }}
                 />
               </div>
-              <div className="text-xs font-bold text-[#154EC2] pt-0.5">{ev.tier.desc}</div>
+              <div className="text-xs font-bold text-[#E5B969] pt-0.5">{ev.tier.desc}</div>
             </div>
           </div>
 
@@ -478,29 +488,29 @@ export function EvaluatorView({
                   <span
                     key={item.label}
                     className={`inline-flex items-center gap-1 font-bold ${
-                      item.on ? 'text-[#0F766E]' : 'text-[#8FA2BF]'
+                      item.on ? 'text-[#8CC49E]' : 'text-[#6E5F50]'
                     }`}
                   >
-                    <Check className={`w-3.5 h-3.5 ${item.on ? 'opacity-100' : 'opacity-25'}`} />
+                    <Check className={`w-3.5 h-3.5 ${item.on ? 'opacity-100' : 'opacity-30'}`} />
                     {item.label}
                   </span>
                 ))}
               </div>
 
-              <div className="flex items-center gap-4 text-xs font-semibold text-[#425573] tabular-nums">
+              <div className="flex items-center gap-4 text-xs font-semibold text-[#A89886] tabular-nums">
                 <span>
-                  평균 공격 <strong className="text-[#0F1E38]">{ev.statsSummary.avgAtk}</strong>
+                  평균 공격 <strong className="text-[#F5EFE6]">{ev.statsSummary.avgAtk}</strong>
                 </span>
                 <span>
-                  최고 초월 <strong className="text-[#8C6416]">{ev.statsSummary.maxTrans}</strong>
+                  최고 초월 <strong className="text-[#E5B969]">{ev.statsSummary.maxTrans}</strong>
                 </span>
                 <span>
-                  합산 파괴 <strong className="text-[#0F1E38]">{ev.statsSummary.sumBreak}</strong>
+                  합산 파괴 <strong className="text-[#F5EFE6]">{ev.statsSummary.sumBreak}</strong>
                 </span>
               </div>
             </div>
 
-            <ul className="space-y-1 pt-2 border-t border-[#E6EEF8] text-[13px] text-[#324663]">
+            <ul className="space-y-1.5 pt-2.5 border-t border-[#DEBD8A]/12 text-[13.5px] text-[#CFC0AE]">
               {ev.notes.map((n, i) => (
                 <li key={i} className="leading-relaxed">
                   · {n}
@@ -512,20 +522,20 @@ export function EvaluatorView({
       </section>
 
       {/* Real-Time Recommendations Section */}
-      <section className="rpg-card rounded-2xl p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-[#ECE4D2]">
+      <section className="warm-surface rounded-2xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-[#DEBD8A]/14">
           <div>
-            <h2 className="font-fantasy text-xl font-bold text-[#111D36]">
+            <h2 className="font-fantasy text-xl font-bold text-[#F7F1E8]">
               {mainChar
                 ? `${mainChar.name} 기준 실시간 2·3슬롯 & 키보 추천`
                 : '1슬롯 메인딜러 기준 추천 표'}
             </h2>
-            <p className="text-xs text-[#40516E] mt-0.5">
+            <p className="text-xs text-[#A89886] mt-0.5">
               검증된 베스트 듀오, 개별 서포터 티어, 파티 맞춤 최종 진화 키보를 바로 적용할 수 있습니다.
             </p>
           </div>
 
-          <div className="flex items-center gap-1 p-1 rounded-lg bg-[#EDF3FB] self-start">
+          <div className="flex items-center gap-1 p-1 rounded-lg bg-[#120F0C] border border-[#DEBD8A]/18 self-start">
             {(
               [
                 ['duos', '베스트 듀오'],
@@ -539,8 +549,8 @@ export function EvaluatorView({
                 onClick={() => setRecTab(key)}
                 className={`px-3 py-1.5 rounded-md text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   recTab === key
-                    ? 'bg-white text-[#0F1E38] shadow-xs'
-                    : 'text-[#546885] hover:text-[#0F1E38]'
+                    ? 'bg-[#E5B969] text-[#14100C] shadow-xs'
+                    : 'text-[#B5A594] hover:text-[#F7F1E8]'
                 }`}
               >
                 {label}
@@ -550,7 +560,7 @@ export function EvaluatorView({
         </div>
 
         {!mainChar ? (
-          <div className="py-10 text-center text-sm text-[#667999]">
+          <div className="py-10 text-center text-sm text-[#9E8D7B]">
             1슬롯에 메인 딜러를 선택하면 실시간 추천 조합과 키보가 표시됩니다.
           </div>
         ) : recTab === 'duos' ? (
@@ -565,13 +575,15 @@ export function EvaluatorView({
               return (
                 <div
                   key={`${d.s2}-${d.s3}-${i}`}
-                  className={`rounded-lg border p-4 flex flex-col justify-between gap-4 ${
-                    i === 0 ? 'border-[#D6B46C] bg-[#FFFDF8]' : 'border-[#DCE5F2] bg-[#F9FBFE]'
+                  className={`rounded-xl border p-4 flex flex-col justify-between gap-4 ${
+                    i === 0
+                      ? 'border-[#E5B969]/48 bg-[#221B14]'
+                      : 'border-[#DEBD8A]/16 bg-[#1C1713]'
                   }`}
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <strong className="text-base font-extrabold text-[#0F1E38]">
+                      <strong className="text-base font-extrabold text-[#F5EFE6]">
                         {c2?.name} + {c3?.name}
                       </strong>
                       <span
@@ -580,15 +592,19 @@ export function EvaluatorView({
                         {tierMeta.label}
                       </span>
                     </div>
-                    <p className="text-xs text-[#425573] leading-relaxed">{d.note}</p>
-                    <div className="pt-2 border-t border-[#E6EEF8] text-xs font-semibold text-[#154EC2]">
+                    <p className="text-xs text-[#CFC0AE] leading-relaxed">{d.note}</p>
+                    <div className="pt-2 border-t border-[#DEBD8A]/12 text-xs font-semibold text-[#E5B969]">
                       키보: {kStr}
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => onApplyDuo(i)}
-                    className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg bg-[#1D63E8] hover:bg-[#154EC2] text-white text-xs font-bold transition-colors cursor-pointer"
+                    className={`w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
+                      i === 0
+                        ? 'bg-[#E5B969] hover:bg-[#F1CA7E] text-[#14100C]'
+                        : 'bg-[#2B2219] hover:bg-[#D98E45] text-[#F5DC9C] hover:text-[#14100C] border border-[#E5B969]/28'
+                    }`}
                   >
                     이 조합 + 키보 일괄 적용
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -604,9 +620,9 @@ export function EvaluatorView({
               if (!items.length) return null;
               return (
                 <div key={g.key} className="space-y-2.5">
-                  <div className="flex items-center justify-between pb-1.5 border-b border-[#E3ECF7]">
-                    <h3 className="text-sm font-extrabold text-[#0F1E38]">{g.title}</h3>
-                    <span className="text-xs font-semibold text-[#667999] tabular-nums">
+                  <div className="flex items-center justify-between pb-1.5 border-b border-[#DEBD8A]/14">
+                    <h3 className="text-sm font-extrabold text-[#E5B969]">{g.title}</h3>
+                    <span className="text-xs font-semibold text-[#9E8D7B] tabular-nums">
                       {items.length}명
                     </span>
                   </div>
@@ -616,11 +632,11 @@ export function EvaluatorView({
                       return (
                         <div
                           key={c.id}
-                          className="rounded-lg border border-[#DCE5F2] bg-[#F9FBFE] p-3.5 flex flex-col justify-between gap-3"
+                          className="rounded-xl border border-[#DEBD8A]/16 bg-[#1C1713] p-3.5 flex flex-col justify-between gap-3"
                         >
                           <div className="space-y-2">
                             <div className="flex items-center gap-2.5">
-                              <div className="w-11 h-11 rounded-lg overflow-hidden border border-[#D6E2F1] shrink-0">
+                              <div className="w-11 h-11 rounded-lg overflow-hidden border border-[#DEBD8A]/20 bg-[#120F0C] shrink-0">
                                 <ArchivalPortrait
                                   type="char"
                                   item={c}
@@ -630,7 +646,7 @@ export function EvaluatorView({
                               </div>
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center justify-between gap-1">
-                                  <strong className="text-sm font-extrabold text-[#0F1E38] truncate">
+                                  <strong className="text-sm font-extrabold text-[#F5EFE6] truncate">
                                     {c.name}
                                   </strong>
                                   <span
@@ -646,25 +662,25 @@ export function EvaluatorView({
                                   >
                                     {c.role}
                                   </span>
-                                  <span className="text-[#B8CBE3]">·</span>
+                                  <span className="text-[#574A3E]">·</span>
                                   <ElementLabel attr={c.mainAttr} />
                                 </div>
                               </div>
                             </div>
-                            <p className="text-xs text-[#425573] leading-relaxed">{rank.reason}</p>
+                            <p className="text-xs text-[#C7B8A6] leading-relaxed">{rank.reason}</p>
                           </div>
                           <div className="flex gap-1.5">
                             <button
                               type="button"
                               onClick={() => onPlaceSupport(1, c.id)}
-                              className="flex-1 py-1.5 rounded-md bg-white border border-[#C7D6EA] hover:border-[#1D63E8] hover:text-[#154EC2] text-xs font-bold text-[#324663] transition-colors cursor-pointer"
+                              className="flex-1 py-1.5 rounded-md bg-[#251E18] border border-[#DEBD8A]/20 hover:border-[#E5B969] hover:text-[#F5DC9C] text-xs font-bold text-[#E6DBD0] transition-colors cursor-pointer"
                             >
                               2슬롯 배치
                             </button>
                             <button
                               type="button"
                               onClick={() => onPlaceSupport(2, c.id)}
-                              className="flex-1 py-1.5 rounded-md bg-white border border-[#C7D6EA] hover:border-[#1D63E8] hover:text-[#154EC2] text-xs font-bold text-[#324663] transition-colors cursor-pointer"
+                              className="flex-1 py-1.5 rounded-md bg-[#251E18] border border-[#DEBD8A]/20 hover:border-[#E5B969] hover:text-[#F5DC9C] text-xs font-bold text-[#E6DBD0] transition-colors cursor-pointer"
                             >
                               3슬롯 배치
                             </button>
@@ -679,7 +695,7 @@ export function EvaluatorView({
           </div>
         ) : (
           <div className="space-y-3">
-            <p className="text-xs font-semibold text-[#0F766E]">
+            <p className="text-xs font-semibold text-[#8CC49E]">
               한 파티 내 동일 최종 진화체 키보 중복 장착이 가능합니다 (단, 영리한 두뇌 반짝 인자는 1기만 유지).
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -688,10 +704,10 @@ export function EvaluatorView({
                 return (
                   <div
                     key={k.code}
-                    className="rounded-lg border border-[#DCE5F2] bg-[#F9FBFE] p-3.5 flex flex-col justify-between gap-3"
+                    className="rounded-xl border border-[#DEBD8A]/16 bg-[#1C1713] p-3.5 flex flex-col justify-between gap-3"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-12 aspect-[11/12] rounded-lg overflow-hidden border border-[#D5E1F2] bg-[#EFF5FD] shrink-0">
+                      <div className="w-12 aspect-[11/12] rounded-lg overflow-hidden border border-[#DEBD8A]/20 bg-[#120F0C] shrink-0">
                         <ArchivalPortrait
                           type="kibo"
                           item={k}
@@ -700,12 +716,12 @@ export function EvaluatorView({
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-sm font-extrabold text-[#0F1E38] truncate">
+                        <div className="text-sm font-extrabold text-[#F5EFE6] truncate">
                           No.{k.code} {k.name}
                         </div>
                         <div className="flex flex-wrap items-center gap-x-1.5 text-xs mt-0.5">
                           <ElementLabel attr={k.mainAttr} />
-                          <span className="text-[#B8CBE3]">·</span>
+                          <span className="text-[#574A3E]">·</span>
                           <span className="font-semibold" style={{ color: catInfo.color }}>
                             {catInfo.shortLabel}
                           </span>
@@ -718,7 +734,7 @@ export function EvaluatorView({
                           key={si}
                           type="button"
                           onClick={() => onEquipKibo(si, k.code)}
-                          className="flex-1 py-1.5 rounded-md bg-white border border-[#C7D6EA] hover:border-[#1D63E8] hover:text-[#154EC2] text-xs font-bold text-[#324663] transition-colors cursor-pointer"
+                          className="flex-1 py-1.5 rounded-md bg-[#251E18] border border-[#DEBD8A]/20 hover:border-[#E5B969] hover:text-[#F5DC9C] text-xs font-bold text-[#E6DBD0] transition-colors cursor-pointer"
                         >
                           {si + 1}슬롯
                         </button>

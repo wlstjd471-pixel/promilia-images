@@ -1,290 +1,295 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ELEMENTS } from '../data/elements';
 import type { Character, ElementAttr, Kibo } from '../types/promilia';
+import { normalizeImageUrl } from '../utils/partyEngine';
 
-export function StarCompassMark({ className = 'w-6 h-6' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 36 36" fill="none" className={className} aria-hidden="true">
-      <circle cx="18" cy="18" r="15.5" stroke="#EED083" strokeOpacity="0.45" strokeWidth="1.2" />
-      <circle cx="18" cy="18" r="10.5" stroke="#7CC4FF" strokeOpacity="0.65" strokeWidth="1" strokeDasharray="2.2 2.5" />
-      <path
-        d="M18 2.5 L20.8 15.2 L33.5 18 L20.8 20.8 L18 33.5 L15.2 20.8 L2.5 18 L15.2 15.2 Z"
-        fill="#EED083"
-      />
-      <path
-        d="M18 8 L19.6 16.4 L28 18 L19.6 19.6 L18 28 L16.4 19.6 L8 18 L16.4 16.4 Z"
-        fill="#FFFFFF"
-        fillOpacity="0.85"
-      />
-      <circle cx="18" cy="18" r="2.6" fill="#1D63E8" />
-    </svg>
-  );
+interface FireflyParticle {
+  id: number;
+  left: string;
+  bottom: string;
+  size: number;
+  dur: string;
+  delay: string;
+  variant: 'firefly-a' | 'firefly-b' | 'firefly-c';
+  color: string;
+  halo: string;
+  haloSoft: string;
+  glow: string;
+  opacity: number;
 }
 
-export function RpgSectionDivider({ label }: { label?: string }) {
+const HERO_FIREFLIES: FireflyParticle[] = [
+  { id: 1, left: '8%', bottom: '18%', size: 4, dur: '11.5s', delay: '0s', variant: 'firefly-a', color: '#FFE7A3', halo: 'rgba(244,196,116,0.65)', haloSoft: 'rgba(242,145,125,0.24)', glow: '12px', opacity: 0.92 },
+  { id: 2, left: '16%', bottom: '36%', size: 3, dur: '13.2s', delay: '2.1s', variant: 'firefly-b', color: '#FFD2B5', halo: 'rgba(242,145,125,0.58)', haloSoft: 'rgba(244,196,116,0.20)', glow: '10px', opacity: 0.82 },
+  { id: 3, left: '24%', bottom: '12%', size: 5, dur: '10.8s', delay: '4.4s', variant: 'firefly-c', color: '#F4C474', halo: 'rgba(244,196,116,0.70)', haloSoft: 'rgba(255,214,146,0.26)', glow: '14px', opacity: 0.95 },
+  { id: 4, left: '34%', bottom: '28%', size: 3, dur: '14.0s', delay: '1.3s', variant: 'firefly-a', color: '#FFF0C2', halo: 'rgba(255,232,163,0.62)', haloSoft: 'rgba(244,196,116,0.22)', glow: '10px', opacity: 0.80 },
+  { id: 5, left: '43%', bottom: '16%', size: 4, dur: '12.4s', delay: '5.8s', variant: 'firefly-b', color: '#F4C474', halo: 'rgba(244,196,116,0.66)', haloSoft: 'rgba(242,145,125,0.22)', glow: '12px', opacity: 0.88 },
+  { id: 6, left: '51%', bottom: '42%', size: 3, dur: '11.0s', delay: '0.7s', variant: 'firefly-c', color: '#FFC8B4', halo: 'rgba(242,145,125,0.60)', haloSoft: 'rgba(244,196,116,0.20)', glow: '11px', opacity: 0.86 },
+  { id: 7, left: '58%', bottom: '20%', size: 5, dur: '12.8s', delay: '3.2s', variant: 'firefly-a', color: '#FFE7A3', halo: 'rgba(244,196,116,0.72)', haloSoft: 'rgba(255,214,146,0.28)', glow: '15px', opacity: 0.96 },
+  { id: 8, left: '65%', bottom: '32%', size: 4, dur: '9.8s', delay: '1.8s', variant: 'firefly-b', color: '#FFF0C2', halo: 'rgba(255,232,163,0.64)', haloSoft: 'rgba(244,196,116,0.22)', glow: '12px', opacity: 0.90 },
+  { id: 9, left: '72%', bottom: '14%', size: 6, dur: '13.6s', delay: '4.9s', variant: 'firefly-c', color: '#F4C474', halo: 'rgba(244,196,116,0.74)', haloSoft: 'rgba(242,145,125,0.28)', glow: '16px', opacity: 0.95 },
+  { id: 10, left: '78%', bottom: '44%', size: 3, dur: '11.4s', delay: '2.7s', variant: 'firefly-a', color: '#FFD2B5', halo: 'rgba(242,145,125,0.58)', haloSoft: 'rgba(244,196,116,0.22)', glow: '10px', opacity: 0.84 },
+  { id: 11, left: '84%', bottom: '24%', size: 4, dur: '12.2s', delay: '0.4s', variant: 'firefly-b', color: '#FFE7A3', halo: 'rgba(244,196,116,0.68)', haloSoft: 'rgba(255,214,146,0.26)', glow: '13px', opacity: 0.92 },
+  { id: 12, left: '91%', bottom: '38%', size: 3, dur: '14.5s', delay: '6.2s', variant: 'firefly-c', color: '#FFF0C2', halo: 'rgba(255,232,163,0.60)', haloSoft: 'rgba(244,196,116,0.20)', glow: '11px', opacity: 0.82 },
+  { id: 13, left: '62%', bottom: '56%', size: 3, dur: '10.6s', delay: '7.1s', variant: 'firefly-a', color: '#F4C474', halo: 'rgba(244,196,116,0.60)', haloSoft: 'rgba(242,145,125,0.18)', glow: '10px', opacity: 0.78 },
+  { id: 14, left: '75%', bottom: '62%', size: 4, dur: '13.0s', delay: '3.9s', variant: 'firefly-b', color: '#FFE7A3', halo: 'rgba(244,196,116,0.64)', haloSoft: 'rgba(255,214,146,0.22)', glow: '12px', opacity: 0.84 },
+  { id: 15, left: '88%', bottom: '12%', size: 5, dur: '11.8s', delay: '5.3s', variant: 'firefly-a', color: '#FFC8B4', halo: 'rgba(242,145,125,0.64)', haloSoft: 'rgba(244,196,116,0.24)', glow: '14px', opacity: 0.90 },
+  { id: 16, left: '47%', bottom: '64%', size: 3, dur: '12.6s', delay: '8.0s', variant: 'firefly-c', color: '#FFF0C2', halo: 'rgba(255,232,163,0.56)', haloSoft: 'rgba(244,196,116,0.18)', glow: '9px', opacity: 0.75 },
+];
+
+const AMBIENT_FIREFLIES: FireflyParticle[] = [
+  { id: 101, left: '6%', bottom: '14%', size: 4, dur: '15s', delay: '0s', variant: 'firefly-a', color: '#FFE7A3', halo: 'rgba(244,196,116,0.45)', haloSoft: 'rgba(242,145,125,0.14)', glow: '11px', opacity: 0.55 },
+  { id: 102, left: '19%', bottom: '48%', size: 3, dur: '17s', delay: '3.2s', variant: 'firefly-b', color: '#FFD2B5', halo: 'rgba(242,145,125,0.42)', haloSoft: 'rgba(244,196,116,0.12)', glow: '9px', opacity: 0.45 },
+  { id: 103, left: '33%', bottom: '22%', size: 3, dur: '16s', delay: '6.5s', variant: 'firefly-c', color: '#F4C474', halo: 'rgba(244,196,116,0.44)', haloSoft: 'rgba(255,214,146,0.14)', glow: '10px', opacity: 0.48 },
+  { id: 104, left: '54%', bottom: '10%', size: 4, dur: '18s', delay: '1.8s', variant: 'firefly-a', color: '#FFF0C2', halo: 'rgba(255,232,163,0.42)', haloSoft: 'rgba(244,196,116,0.14)', glow: '10px', opacity: 0.46 },
+  { id: 105, left: '71%', bottom: '36%', size: 3, dur: '14.5s', delay: '4.7s', variant: 'firefly-b', color: '#F4C474', halo: 'rgba(244,196,116,0.46)', haloSoft: 'rgba(242,145,125,0.14)', glow: '11px', opacity: 0.52 },
+  { id: 106, left: '84%', bottom: '18%', size: 4, dur: '16.5s', delay: '2.4s', variant: 'firefly-c', color: '#FFE7A3', halo: 'rgba(244,196,116,0.48)', haloSoft: 'rgba(255,214,146,0.16)', glow: '12px', opacity: 0.56 },
+  { id: 107, left: '93%', bottom: '52%', size: 3, dur: '15.5s', delay: '7.8s', variant: 'firefly-a', color: '#FFC8B4', halo: 'rgba(242,145,125,0.42)', haloSoft: 'rgba(244,196,116,0.12)', glow: '9px', opacity: 0.46 },
+  { id: 108, left: '42%', bottom: '68%', size: 3, dur: '19s', delay: '5.1s', variant: 'firefly-b', color: '#FFF0C2', halo: 'rgba(255,232,163,0.38)', haloSoft: 'rgba(244,196,116,0.10)', glow: '9px', opacity: 0.42 },
+  { id: 109, left: '12%', bottom: '72%', size: 3, dur: '17.5s', delay: '8.9s', variant: 'firefly-c', color: '#F4C474', halo: 'rgba(244,196,116,0.40)', haloSoft: 'rgba(242,145,125,0.12)', glow: '10px', opacity: 0.44 },
+  { id: 110, left: '66%', bottom: '76%', size: 4, dur: '16s', delay: '3.6s', variant: 'firefly-a', color: '#FFE7A3', halo: 'rgba(244,196,116,0.44)', haloSoft: 'rgba(255,214,146,0.14)', glow: '11px', opacity: 0.48 },
+];
+
+/** Silky GPU-Composited Warm Starlight Firefly Field */
+export function FireflyField({ variant = 'hero' }: { variant?: 'hero' | 'ambient' }) {
+  const particles = variant === 'hero' ? HERO_FIREFLIES : AMBIENT_FIREFLIES;
+  const containerClass =
+    variant === 'ambient'
+      ? 'fixed inset-0 z-0 overflow-hidden pointer-events-none select-none'
+      : 'absolute inset-0 z-[2] overflow-hidden pointer-events-none select-none';
+
   return (
-    <div className="flex items-center gap-3 py-1" aria-hidden="true">
-      <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#8EBCEB]/70 to-[#C9A14A]" />
-      <div className="flex items-center gap-2 text-[#8A6114]">
-        <span className="w-1.5 h-1.5 rotate-45 bg-[#C9A14A]" />
-        {label && (
-          <span className="font-celestial text-[10.5px] font-bold tracking-[0.18em] text-[#8A6114] uppercase">
-            {label}
-          </span>
-        )}
-        <span className="w-1.5 h-1.5 rotate-45 bg-[#C9A14A]" />
-      </div>
-      <div className="h-px flex-1 bg-gradient-to-l from-transparent via-[#8EBCEB]/70 to-[#C9A14A]" />
+    <div className={containerClass} aria-hidden="true">
+      {particles.map((p) => (
+        <span
+          key={p.id}
+          className={`firefly-orb ${p.variant}`}
+          style={{
+            left: p.left,
+            bottom: p.bottom,
+            width: `${p.size}px`,
+            height: `${p.size}px`,
+            ['--ff-dur' as string]: p.dur,
+            ['--ff-delay' as string]: p.delay,
+            ['--ff-color' as string]: p.color,
+            ['--ff-halo' as string]: p.halo,
+            ['--ff-halo-soft' as string]: p.haloSoft,
+            ['--ff-glow' as string]: p.glow,
+            ['--ff-opacity' as string]: p.opacity,
+          }}
+        />
+      ))}
     </div>
   );
 }
 
+/** 2026 Cursor-Tracking Warm Peach-Gold Spotlight Wrapper (Zero React Re-renders) */
+export function SpotlightCard({
+  as = 'div',
+  className = '',
+  children,
+  onClick,
+  type,
+  ...rest
+}: {
+  as?: 'div' | 'button' | 'article';
+  className?: string;
+  children: React.ReactNode;
+  onClick?: () => void;
+  type?: 'button' | 'submit' | 'reset';
+  [key: string]: unknown;
+}) {
+  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--spot-x', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--spot-y', `${e.clientY - rect.top}px`);
+  };
+
+  if (as === 'button') {
+    return (
+      <button
+        type={type || 'button'}
+        onClick={onClick}
+        onMouseMove={handleMouseMove}
+        className={`bento-spotlight ${className}`}
+        {...(rest as React.ButtonHTMLAttributes<HTMLButtonElement>)}
+      >
+        {children}
+      </button>
+    );
+  }
+
+  if (as === 'article') {
+    return (
+      <article
+        onClick={onClick}
+        onMouseMove={handleMouseMove}
+        className={`bento-spotlight ${className}`}
+        {...(rest as React.HTMLAttributes<HTMLElement>)}
+      >
+        {children}
+      </article>
+    );
+  }
+
+  return (
+    <div
+      onClick={onClick}
+      onMouseMove={handleMouseMove}
+      className={`bento-spotlight ${className}`}
+      {...(rest as React.HTMLAttributes<HTMLDivElement>)}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Modern Subculture 4-Point Starlight Emblem (Clean Anime-Game Brand Mark) */
+export function StarCompassMark({ className = 'w-6 h-6' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 36 36" fill="none" aria-hidden="true" className={className}>
+      <defs>
+        <linearGradient id="promiliaStarGrad" x1="6" y1="4" x2="30" y2="32" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFF0C4" />
+          <stop offset="52%" stopColor="#F4C474" />
+          <stop offset="100%" stopColor="#F2917D" />
+        </linearGradient>
+      </defs>
+      <circle cx="18" cy="18" r="14.5" stroke="#F4C474" strokeOpacity="0.28" strokeWidth="1.2" />
+      <path
+        d="M18 4.5C19.2 12.6 23.4 16.8 31.5 18C23.4 19.2 19.2 23.4 18 31.5C16.8 23.4 12.6 19.2 4.5 18C12.6 16.8 16.8 12.6 18 4.5Z"
+        fill="url(#promiliaStarGrad)"
+      />
+      <circle cx="27.2" cy="9.2" r="1.8" fill="#FFD9B8" />
+    </svg>
+  );
+}
+
+/** Modern Warm Starlight Hairline Section Divider */
+export function RpgSectionDivider({ label }: { label?: string }) {
+  return (
+    <div className="flex items-center gap-4 my-1" aria-hidden="true">
+      <div className="h-px flex-1 bg-gradient-to-r from-transparent via-[#F4D6B2]/22 to-[#F4C474]/42" />
+      {label ? (
+        <span className="font-celestial text-[10.5px] font-bold tracking-[0.18em] text-[#E8C58E] uppercase whitespace-nowrap">
+          {label}
+        </span>
+      ) : (
+        <span className="w-1.5 h-1.5 rounded-full bg-[#F4C474]" />
+      )}
+      <div className="h-px flex-1 bg-gradient-to-l from-transparent via-[#F4D6B2]/22 to-[#F4C474]/42" />
+    </div>
+  );
+}
+
+/** High-Contrast Warm-Dark Element Indicator */
 export function ElementLabel({
   attr,
   showHanja = false,
-  className = '',
 }: {
   attr: ElementAttr;
   showHanja?: boolean;
-  className?: string;
 }) {
-  const e = ELEMENTS[attr] || ELEMENTS['무'];
+  const meta = ELEMENTS[attr] || ELEMENTS['무'];
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${className}`}>
-      <span
-        className="inline-flex items-center justify-center rounded-full shrink-0 text-[10px] font-bold text-white leading-none shadow-xs"
-        style={{
-          backgroundColor: e.color,
-          width: showHanja ? '18px' : '8px',
-          height: showHanja ? '18px' : '8px',
-        }}
-        aria-hidden="true"
-      >
-        {showHanja ? e.hanja : ''}
-      </span>
-      <span className="font-bold" style={{ color: e.deep }}>
-        {attr}
-      </span>
+    <span className="inline-flex items-center gap-1.5 text-xs font-bold whitespace-nowrap">
+      {showHanja ? (
+        <span
+          className="inline-flex items-center justify-center w-4.5 h-4.5 rounded-full text-[10px] font-extrabold text-[#161213] shrink-0"
+          style={{ backgroundColor: meta.deep }}
+        >
+          {meta.hanja}
+        </span>
+      ) : (
+        <span
+          className="w-2 h-2 rounded-full shrink-0"
+          style={{ backgroundColor: meta.deep }}
+          aria-hidden="true"
+        />
+      )}
+      <span style={{ color: meta.deep }}>{attr}</span>
     </span>
   );
 }
 
 /**
- * Radiant Azur Promilia Sky-Sea Floating Citadel & Celestial Astrolabe Hero Vista
+ * Clean Empty-Ready Hero Backdrop:
+ * - Renders user's uploaded Azur Promilia official illustration full-bleed when `customUrl` is set.
+ * - When empty (default), renders a sleek warm velvet-starlight dusk canvas with soft peach-gold bokeh
+ *   (NO medieval castle/fantasy artwork) so the drifting fireflies shine and user illustrations drop in cleanly.
  */
 export function HeroObservatoryArtwork({ customUrl }: { customUrl?: string }) {
-  const [failed, setFailed] = React.useState(false);
-
-  React.useEffect(() => {
-    setFailed(false);
-  }, [customUrl]);
-
-  if (customUrl && !failed) {
-    return (
-      <img
-        src={customUrl}
-        alt="아주르 프로밀리아 아카이브 히어로 배경"
-        referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
-        className="absolute inset-0 w-full h-full object-cover object-center"
-      />
-    );
-  }
+  const [imgFailed, setImgFailed] = useState(false);
+  const resolved = normalizeImageUrl(customUrl || '');
+  const src = !imgFailed ? resolved : '';
 
   return (
-    <svg
-      viewBox="0 0 1440 540"
-      preserveAspectRatio="xMidYMid slice"
-      className="absolute inset-0 w-full h-full"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="ap-sky-sea" x1="0" y1="0" x2="1" y2="0.9">
-          <stop offset="0%" stopColor="#082052" />
-          <stop offset="34%" stopColor="#1245A8" />
-          <stop offset="68%" stopColor="#2A84E3" />
-          <stop offset="100%" stopColor="#6EC7F8" />
-        </linearGradient>
-        <radialGradient id="ap-star-aurora" cx="72%" cy="28%" r="55%">
-          <stop offset="0%" stopColor="#D6F2FF" stopOpacity="0.62" />
-          <stop offset="44%" stopColor="#5BB3FF" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#082052" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id="ap-gold-sun" cx="78%" cy="46%" r="36%">
-          <stop offset="0%" stopColor="#FFF0B8" stopOpacity="0.54" />
-          <stop offset="52%" stopColor="#F0C662" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="#F0C662" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="ap-island-meadow" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#34D399" stopOpacity="0.88" />
-          <stop offset="55%" stopColor="#6EE7B7" stopOpacity="0.82" />
-          <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.72" />
-        </linearGradient>
-        <linearGradient id="ap-island-rock" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#5D9BE0" stopOpacity="0.78" />
-          <stop offset="100%" stopColor="#14357A" stopOpacity="0.92" />
-        </linearGradient>
-        <linearGradient id="ap-ribbon" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#FCE49C" stopOpacity="0" />
-          <stop offset="32%" stopColor="#FCE49C" stopOpacity="0.72" />
-          <stop offset="68%" stopColor="#BAE6FD" stopOpacity="0.78" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="ap-cloud-sea" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.38" />
-          <stop offset="100%" stopColor="#BAE6FD" stopOpacity="0.06" />
-        </linearGradient>
-      </defs>
-
-      <rect width="1440" height="540" fill="url(#ap-sky-sea)" />
-      <rect width="1440" height="540" fill="url(#ap-star-aurora)" />
-      <rect width="1440" height="540" fill="url(#ap-gold-sun)" />
-
-      {/* Sweeping Starlight Aurora Ribbons */}
-      <path
-        d="M-40 342 C 250 218, 520 388, 825 238 C 1065 118, 1265 205, 1490 88"
-        fill="none"
-        stroke="url(#ap-ribbon)"
-        strokeWidth="3.6"
-      />
-      <path
-        d="M-20 370 C 280 256, 540 420, 855 272 C 1095 154, 1280 238, 1490 126"
-        fill="none"
-        stroke="url(#ap-ribbon)"
-        strokeWidth="1.3"
-        strokeOpacity="0.78"
-      />
-
-      {/* Grand Gilded Celestial Astrolabe (Azur Promilia Starborn Crest) */}
-      <g transform="translate(960, 218)">
-        <circle r="256" fill="none" stroke="#FFFFFF" strokeOpacity="0.2" strokeWidth="1" />
-        <circle r="212" fill="none" stroke="#F9E19A" strokeOpacity="0.46" strokeWidth="1.3" strokeDasharray="8 6" />
-        <circle r="166" fill="none" stroke="#BAE6FD" strokeOpacity="0.42" strokeWidth="1" />
-        <circle r="118" fill="none" stroke="#F9E19A" strokeOpacity="0.62" strokeWidth="1.4" />
-        <circle r="68" fill="none" stroke="#FFFFFF" strokeOpacity="0.36" strokeWidth="1" strokeDasharray="3 4" />
-        <ellipse rx="244" ry="74" transform="rotate(-17)" fill="none" stroke="#F9E19A" strokeOpacity="0.38" strokeWidth="1.2" />
-        <ellipse rx="222" ry="56" transform="rotate(22)" fill="none" stroke="#BAE6FD" strokeOpacity="0.34" strokeWidth="1" />
-
-        {/* Astrolabe Degree Ticks */}
-        <line x1="-275" y1="0" x2="275" y2="0" stroke="#E0F2FE" strokeOpacity="0.18" strokeWidth="1" />
-        <line x1="0" y1="-275" x2="0" y2="275" stroke="#E0F2FE" strokeOpacity="0.18" strokeWidth="1" />
-
-        {/* 8-Point Starborn Prism */}
-        <path
-          d="M0 -96 L14 -14 L96 0 L14 14 L0 96 L-14 14 L-96 0 L-14 -14 Z"
-          fill="#FFF2BE"
-          fillOpacity="0.34"
-          stroke="#FFF2BE"
-          strokeOpacity="0.88"
-          strokeWidth="1.2"
+    <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
+      {src ? (
+        <img
+          src={src}
+          alt="아주르 프로밀리아 메인 배너 일러스트"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="w-full h-full object-cover object-center scale-[1.01]"
         />
-        <path
-          d="M0 -54 L9 -9 L54 0 L9 9 L0 54 L-9 9 L-54 0 L-9 -9 Z"
-          fill="#FFFFFF"
-          fillOpacity="0.48"
-        />
-        <circle r="11" fill="#FFFDF5" fillOpacity="0.98" />
-
-        {/* Orbiting Star Satellites */}
-        <circle cx="-152" cy="-152" r="4.5" fill="#FDE68A" />
-        <circle cx="186" cy="-104" r="5" fill="#E0F2FE" />
-        <circle cx="162" cy="138" r="4" fill="#FDE68A" />
-        <circle cx="-204" cy="68" r="3.5" fill="#FFFFFF" />
-      </g>
-
-      {/* Sunlit Floating Sky Sanctuary Islands */}
-      <g opacity="0.92">
-        {/* Main Floating Citadel Rock */}
-        <path
-          d="M782 362 Q 860 338 955 344 Q 1028 338 1082 358 L 1018 424 L 960 404 L 908 450 L 854 406 Z"
-          fill="url(#ap-island-rock)"
-          stroke="#BAE6FD"
-          strokeOpacity="0.4"
-          strokeWidth="1"
-        />
-        {/* Emerald Sky-Meadow Crown */}
-        <path
-          d="M784 362 Q 860 334 955 340 Q 1028 334 1080 356 Q 1010 368 932 364 Q 852 366 784 362 Z"
-          fill="url(#ap-island-meadow)"
-        />
-        {/* Ivory & Gold Sanctuary Spires */}
-        <path
-          d="M892 342 L900 284 L908 342 Z M916 341 L928 258 L940 341 Z M950 342 L957 296 L964 342 Z"
-          fill="#FFFDF5"
-          fillOpacity="0.72"
-        />
-        <path
-          d="M926 258 L928 244 L930 258 Z"
-          fill="#F9E19A"
-        />
-        {/* Crystal Sky Waterfall */}
-        <path
-          d="M908 364 L906 478 M915 366 L914 464"
-          stroke="#E0F2FE"
-          strokeOpacity="0.68"
-          strokeWidth="2.4"
-          strokeDasharray="7 4"
-        />
-        {/* Secondary Floating Islet */}
-        <path
-          d="M1140 310 Q 1185 296 1228 310 L 1196 354 L 1166 338 Z"
-          fill="url(#ap-island-rock)"
-          stroke="#FFF2BE"
-          strokeOpacity="0.34"
-          strokeWidth="1"
-        />
-        <path
-          d="M1142 310 Q 1185 294 1226 309 Q 1186 318 1142 310 Z"
-          fill="url(#ap-island-meadow)"
-          fillOpacity="0.85"
-        />
-      </g>
-
-      {/* Layered Sunlit Cloud Sea */}
-      <path
-        d="M0 442 Q 220 368 470 418 T 960 392 T 1440 348 L 1440 540 L 0 540 Z"
-        fill="url(#ap-cloud-sea)"
-      />
-      <path
-        d="M0 484 Q 310 426 670 464 T 1440 416 L 1440 540 L 0 540 Z"
-        fill="#FFFFFF"
-        fillOpacity="0.18"
-      />
-
-      {/* Star Constellations & 4-Point Sparkles */}
-      <g fill="#FFFFFF">
-        <circle cx="150" cy="88" r="1.7" fillOpacity="0.82" />
-        <circle cx="290" cy="54" r="1.4" fillOpacity="0.68" />
-        <circle cx="480" cy="116" r="2" fillOpacity="0.78" />
-        <circle cx="640" cy="68" r="1.5" fillOpacity="0.68" />
-        <circle cx="760" cy="138" r="2.2" fillOpacity="0.88" />
-        <circle cx="900" cy="58" r="1.7" fillOpacity="0.78" />
-        <circle cx="1295" cy="78" r="2" fillOpacity="0.86" />
-        <circle cx="1370" cy="168" r="1.6" fillOpacity="0.75" />
-        <path
-          d="M480 116 L640 68 L760 138 L900 58"
-          stroke="#E0F2FE"
-          strokeOpacity="0.32"
-          strokeWidth="1"
-          fill="none"
-        />
-        <path d="M760 128 L762 136 L770 138 L762 140 L760 148 L758 140 L750 138 L758 136 Z" fill="#FFF0B8" />
-        <path d="M1295 69 L1296.8 76.2 L1304 78 L1296.8 79.8 L1295 87 L1293.2 79.8 L1286 78 L1293.2 76.2 Z" fill="#FFFFFF" />
-      </g>
-
-      {/* Delicate Gilded Filigree Frame Corners */}
-      <g stroke="#F4DA8E" strokeOpacity="0.52" strokeWidth="1.2" fill="none">
-        <path d="M22 44 L22 22 L44 22" />
-        <path d="M1418 44 L1418 22 L1396 22" />
-        <path d="M22 496 L22 518 L44 518" />
-        <path d="M1418 496 L1418 518 L1396 518" />
-      </g>
-    </svg>
+      ) : (
+        <div
+          className="relative w-full h-full"
+          style={{
+            background: [
+              'radial-gradient(ellipse 68% 64% at 78% 26%, rgba(244, 196, 116, 0.20) 0%, rgba(242, 145, 125, 0.09) 38%, transparent 70%)',
+              'radial-gradient(ellipse 50% 52% at 22% 84%, rgba(232, 158, 90, 0.13) 0%, transparent 65%)',
+              'radial-gradient(ellipse 42% 40% at 62% 72%, rgba(242, 145, 125, 0.10) 0%, transparent 64%)',
+              'linear-gradient(135deg, #1B1517 0%, #241B1E 48%, #161214 100%)',
+            ].join(', '),
+          }}
+        >
+          {/* Minimal Modern Anime-RPG Starlight Orbit Lines (Subtle & Clean) */}
+          <svg
+            viewBox="0 0 1440 540"
+            fill="none"
+            preserveAspectRatio="xMidYMid slice"
+            className="w-full h-full opacity-55"
+            aria-hidden="true"
+          >
+            <circle cx="1090" cy="210" r="240" stroke="#F4C474" strokeOpacity="0.11" strokeWidth="1" />
+            <circle
+              cx="1090"
+              cy="210"
+              r="165"
+              stroke="#F2917D"
+              strokeOpacity="0.12"
+              strokeWidth="1"
+              strokeDasharray="4 8"
+            />
+            <circle cx="1090" cy="210" r="95" stroke="#FFF0C4" strokeOpacity="0.09" strokeWidth="1" />
+            <path
+              d="M1090 194C1091.6 203.4 1096.6 208.4 1106 210C1096.6 211.6 1091.6 216.6 1090 226C1088.4 216.6 1083.4 211.6 1074 210C1083.4 208.4 1088.4 203.4 1090 194Z"
+              fill="#F4C474"
+              fillOpacity="0.30"
+            />
+            <path
+              d="M840 112C840.8 116.5 843.5 119.2 848 120C843.5 120.8 840.8 123.5 840 128C839.2 123.5 836.5 120.8 832 120C836.5 119.2 839.2 116.5 840 112Z"
+              fill="#FFD2B5"
+              fillOpacity="0.34"
+            />
+            <path
+              d="M1260 326C1260.7 329.8 1263.2 332.3 1267 333C1263.2 333.7 1260.7 336.2 1260 340C1259.3 336.2 1256.8 333.7 1253 333C1256.8 332.3 1259.3 329.8 1260 326Z"
+              fill="#FFE7A3"
+              fillOpacity="0.30"
+            />
+          </svg>
+        </div>
+      )}
+    </div>
   );
 }
 
 /**
- * 4 Azur Promilia Sky-Fantasy Sanctuary Portal Scenic Banners
+ * Clean Empty-Ready Bento Card Backdrop:
+ * - Renders user's uploaded Azur Promilia banner (Banner 2~5) full-bleed with smooth hover zoom.
+ * - When empty (default), renders a sleek warm subculture ambient aura canvas ready for user art.
  */
 export function PortalArtwork({
   variant,
@@ -295,118 +300,77 @@ export function PortalArtwork({
   customUrl?: string;
   alt: string;
 }) {
-  const [failed, setFailed] = React.useState(false);
+  const [failed, setFailed] = useState(false);
+  const resolved = normalizeImageUrl(customUrl || '');
+  const src = !failed ? resolved : '';
 
-  React.useEffect(() => {
-    setFailed(false);
-  }, [customUrl]);
+  const emptyCanvases = [
+    // 0: Party Builder — Warm Peach-Gold Starlight
+    'radial-gradient(ellipse 75% 70% at 86% 18%, rgba(244, 196, 116, 0.22) 0%, rgba(232, 158, 90, 0.08) 44%, transparent 74%), linear-gradient(145deg, #211A1D 0%, #191416 62%, #151113 100%)',
+    // 1: Character Tier List & Dex — Warm Coral-Rose & Champagne
+    'radial-gradient(ellipse 75% 70% at 84% 20%, rgba(242, 145, 125, 0.22) 0%, rgba(244, 196, 116, 0.09) 46%, transparent 74%), linear-gradient(145deg, #231A1D 0%, #1A1417 62%, #151113 100%)',
+    // 2: Kibo Dex & Genes — Warm Meadow Sage-Gold
+    'radial-gradient(ellipse 75% 70% at 84% 20%, rgba(138, 209, 168, 0.18) 0%, rgba(244, 196, 116, 0.10) 46%, transparent 74%), linear-gradient(145deg, #1B1D1B 0%, #181617 62%, #141113 100%)',
+    // 3: Auto Formation — Warm Lavender-Peach Starlight
+    'radial-gradient(ellipse 75% 70% at 86% 18%, rgba(210, 176, 245, 0.19) 0%, rgba(244, 196, 116, 0.09) 46%, transparent 74%), linear-gradient(145deg, #201A21 0%, #191418 62%, #141113 100%)',
+  ];
 
-  if (customUrl && !failed) {
+  const accentColors = ['#F4C474', '#F2917D', '#8AD1A8', '#D9B8F8'];
+
+  if (src) {
     return (
       <img
-        src={customUrl}
+        src={src}
         alt={alt}
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
-        className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.04]"
+        className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.045]"
       />
     );
   }
 
-  const palettes: [string, string, string, string][] = [
-    ['#0C2B68', '#2574DA', '#F7DF94', '#93DBFF'], // Sky Arena Evaluator
-    ['#231A62', '#6848C4', '#F7DA8C', '#DDD6FE'], // Celestial Hero Hall
-    ['#0B4047', '#1B9685', '#F6DC8C', '#A7F3D0'], // Kibo Meadow Sanctuary
-    ['#103066', '#2D76CC', '#F7DF94', '#BAE6FD'], // Star Observatory Solver
-  ];
-  const [c1, c2, gold, glow] = palettes[variant];
+  const accent = accentColors[variant];
 
   return (
-    <svg viewBox="0 0 600 220" preserveAspectRatio="xMidYMid slice" className="w-full h-full" aria-hidden="true">
-      <defs>
-        <linearGradient id={`ap-p-${variant}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor={c1} />
-          <stop offset="100%" stopColor={c2} />
-        </linearGradient>
-        <radialGradient id={`ap-pg-${variant}`} cx="76%" cy="38%" r="54%">
-          <stop offset="0%" stopColor={gold} stopOpacity="0.4" />
-          <stop offset="55%" stopColor={glow} stopOpacity="0.18" />
-          <stop offset="100%" stopColor={c1} stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect width="600" height="220" fill={`url(#ap-p-${variant})`} />
-      <rect width="600" height="220" fill={`url(#ap-pg-${variant})`} />
-
-      {/* Subtle Filigree Frame Corner */}
-      <path d="M16 32 L16 16 L32 16 M584 32 L584 16 L568 16" stroke={gold} strokeOpacity="0.52" strokeWidth="1.2" fill="none" />
-
-      {variant === 0 && (
-        <g transform="translate(462, 98)">
-          <circle r="80" fill="none" stroke={gold} strokeOpacity="0.44" strokeWidth="1.2" strokeDasharray="6 5" />
-          <circle r="52" fill="none" stroke="#FFFFFF" strokeOpacity="0.28" strokeWidth="1" />
-          <polygon points="0,-58 50,30 -50,30" fill={gold} fillOpacity="0.18" stroke={gold} strokeOpacity="0.88" strokeWidth="1.4" />
-          <polygon points="0,58 50,-30 -50,-30" fill="none" stroke={glow} strokeOpacity="0.52" strokeWidth="1" />
-          <circle cx="0" cy="-58" r="6.5" fill="#FFF9E0" />
-          <circle cx="50" cy="30" r="5" fill={glow} />
-          <circle cx="-50" cy="30" r="5" fill={glow} />
-          <path d="M0 -22 L4 -4 L22 0 L4 4 L0 22 L-4 4 L-22 0 L-4 -4 Z" fill={gold} fillOpacity="0.88" />
-        </g>
-      )}
-
-      {variant === 1 && (
-        <g transform="translate(465, 98)">
-          <circle r="76" fill="none" stroke="#FFFFFF" strokeOpacity="0.26" strokeWidth="1" />
-          <polygon points="0,-64 52,0 0,64 -52,0" fill="none" stroke={gold} strokeOpacity="0.72" strokeWidth="1.4" />
-          <polygon points="0,-42 34,0 0,42 -34,0" fill={gold} fillOpacity="0.22" stroke="#FFFFFF" strokeOpacity="0.56" strokeWidth="1" />
-          <path d="M-38 -18 L-15 8 L0 -30 L15 8 L38 -18 L26 24 L-26 24 Z" fill={gold} fillOpacity="0.48" stroke={gold} strokeOpacity="0.92" strokeWidth="1.3" />
-          <circle cx="0" cy="-30" r="4.5" fill="#FFFDF5" />
-          <circle cx="-38" cy="-18" r="3" fill={glow} />
-          <circle cx="38" cy="-18" r="3" fill={glow} />
-        </g>
-      )}
-
-      {variant === 2 && (
-        <g transform="translate(465, 98)">
-          <ellipse rx="82" ry="26" transform="rotate(-18)" fill="none" stroke={gold} strokeOpacity="0.54" strokeWidth="1.3" />
-          <ellipse rx="72" ry="22" transform="rotate(24)" fill="none" stroke={glow} strokeOpacity="0.48" strokeWidth="1" strokeDasharray="4 4" />
-          <path
-            d="M0 -58 C30 -38 40 -6 36 28 C32 48 17 56 0 56 C-17 56 -32 48 -36 28 C-40 -6 -30 -38 0 -58 Z"
-            fill="#FFFFFF"
-            fillOpacity="0.18"
-            stroke={gold}
-            strokeOpacity="0.84"
-            strokeWidth="1.4"
-          />
-          <path d="M0 -30 L18 0 L0 30 L-18 0 Z" fill={gold} fillOpacity="0.52" />
-          <circle cx="56" cy="-34" r="4.5" fill={glow} />
-          <circle cx="-58" cy="24" r="4" fill={gold} />
-        </g>
-      )}
-
-      {variant === 3 && (
-        <g transform="translate(458, 98)">
-          <circle r="80" fill="none" stroke="#FFFFFF" strokeOpacity="0.26" strokeWidth="1" />
-          <circle r="54" fill="none" stroke={gold} strokeOpacity="0.54" strokeWidth="1.2" strokeDasharray="4 4" />
-          <circle r="28" fill="none" stroke="#FFFFFF" strokeOpacity="0.4" strokeWidth="1" />
-          <path d="M-64 -26 L-18 -48 L38 -28 L58 20 L8 52 L-48 28 Z" fill={gold} fillOpacity="0.18" stroke={gold} strokeOpacity="0.78" strokeWidth="1.3" />
-          <circle cx="-64" cy="-26" r="4.5" fill="#E0F2FE" />
-          <circle cx="-18" cy="-48" r="5" fill={gold} />
-          <circle cx="38" cy="-28" r="4.5" fill={glow} />
-          <circle cx="58" cy="20" r="5" fill={gold} />
-          <circle cx="8" cy="52" r="4.5" fill="#E0F2FE" />
-          <circle cx="-48" cy="28" r="4.5" fill={glow} />
-        </g>
-      )}
-
-      {/* Sweeping Sunlit Cloud Horizon */}
-      <path d="M0 180 Q 190 132 375 166 T 600 136 L 600 220 L 0 220 Z" fill="#FFFFFF" fillOpacity="0.14" />
-    </svg>
+    <div
+      className="relative w-full h-full overflow-hidden"
+      style={{ background: emptyCanvases[variant] }}
+      aria-hidden="true"
+    >
+      {/* Subtle Modern Subculture Starlight Accent (Zero Medieval Motifs) */}
+      <svg
+        viewBox="0 0 420 260"
+        fill="none"
+        preserveAspectRatio="xMaxYMin slice"
+        className="w-full h-full opacity-65 transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+      >
+        <circle cx="348" cy="58" r="96" stroke={accent} strokeOpacity="0.16" strokeWidth="1" />
+        <circle
+          cx="348"
+          cy="58"
+          r="62"
+          stroke={accent}
+          strokeOpacity="0.18"
+          strokeWidth="1"
+          strokeDasharray="3 6"
+        />
+        <path
+          d="M348 44C349.3 51.4 353.6 55.7 361 57C353.6 58.3 349.3 62.6 348 70C346.7 62.6 342.4 58.3 335 57C342.4 55.7 346.7 51.4 348 44Z"
+          fill={accent}
+          fillOpacity="0.34"
+        />
+        <circle cx="282" cy="96" r="2" fill={accent} fillOpacity="0.35" />
+        <circle cx="388" cy="116" r="1.5" fill="#FFF0C4" fillOpacity="0.35" />
+      </svg>
+    </div>
   );
 }
 
 /**
- * Luminous Subculture RPG Tarot & Elemental Crest Portrait Frame
- * Renders user-uploaded artwork when present, or a vivid astral-elemental RPG emblem card.
+ * Modern Subculture Portrait Tile:
+ * - Preserves full-bleed `object-cover object-top` for all user-uploaded Character & Kibo illustrations!
+ * - When empty (default), renders a clean, cute anime-game glass aura tile with soft element glow &
+ *   4-point starlight sparkles (zero medieval brackets, zero serif Hanja).
  */
 export function ArchivalPortrait({
   type,
@@ -418,341 +382,122 @@ export function ArchivalPortrait({
   type: 'char' | 'kibo';
   item: Character | Kibo;
   imageUrl?: string;
-  variant?: 'stage' | 'card' | 'thumb';
+  variant?: 'card' | 'thumb' | 'hero';
   hideSubtitle?: boolean;
 }) {
-  const [failed, setFailed] = React.useState(false);
+  const [failed, setFailed] = useState(false);
+  const resolved = normalizeImageUrl(imageUrl || '');
 
-  React.useEffect(() => {
-    setFailed(false);
-  }, [imageUrl]);
-
-  if (imageUrl && !failed) {
-    if (type === 'kibo') {
-      return (
-        <img
-          src={imageUrl}
-          alt={item.name}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className={`w-full h-full block object-cover object-center ${
-            variant === 'stage' ? '' : 'transition-transform duration-300 group-hover:scale-[1.03]'
-          }`}
-        />
-      );
-    }
-
+  if (resolved && !failed) {
     return (
       <img
-        src={imageUrl}
+        src={resolved}
         alt={item.name}
-        loading="lazy"
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
-        className="w-full h-full block object-cover object-[center_16%]"
+        className="w-full h-full object-cover object-top block"
       />
     );
   }
 
-  const e1 = ELEMENTS[item.mainAttr] || ELEMENTS['무'];
-  const subAttr =
+  const attrs: ElementAttr[] =
     type === 'char'
-      ? (item as Character).subAttr
-      : (item as Kibo).attrs.length > 1
-        ? (item as Kibo).attrs[1]
-        : null;
-  const e2 = subAttr ? ELEMENTS[subAttr] : null;
-  const mono = item.name.replace(/\s+/g, '').slice(0, 2);
+      ? [
+          (item as Character).mainAttr,
+          ...((item as Character).subAttr ? [(item as Character).subAttr as ElementAttr] : []),
+        ]
+      : ((item as Kibo).attrs || ['무']);
+  const m1 = ELEMENTS[attrs[0] || '무'] || ELEMENTS['무'];
+  const m2 = attrs[1] ? ELEMENTS[attrs[1]] : null;
+  const shortName = item.name.replace(/\s+/g, '').slice(0, 2);
+
   const isThumb = variant === 'thumb';
-  const isStage = variant === 'stage';
-  const showSubtitle = !isThumb && !isStage && !hideSubtitle;
-
-  if (isThumb) {
-    const vbHeight = type === 'kibo' ? 140 : 120;
-    const cy = vbHeight / 2;
-    return (
-      <div
-        className="relative w-full h-full flex items-center justify-center overflow-hidden"
-        style={{
-          background: `radial-gradient(circle at 30% 24%, ${e1.color}56 0%, transparent 66%), linear-gradient(145deg, #102B61 0%, ${e1.deep} 62%, ${e2 ? e2.deep : '#2252A3'} 100%)`,
-        }}
-        aria-hidden="true"
-      >
-        <svg viewBox={`0 0 120 ${vbHeight}`} preserveAspectRatio="xMidYMid meet" className="w-full h-full block">
-          <rect x="6" y="6" width="108" height={vbHeight - 12} rx="10" fill="none" stroke="#F4DA8E" strokeOpacity="0.52" strokeWidth="1.2" />
-          <circle cx="60" cy={cy} r="42" fill="none" stroke="#FFFFFF" strokeOpacity="0.28" strokeWidth="1" />
-          <polygon
-            points={`60,${cy - 40} 100,${cy} 60,${cy + 40} 20,${cy}`}
-            fill="#FFFFFF"
-            fillOpacity="0.96"
-            stroke="#D6A94B"
-            strokeWidth="1.6"
-          />
-          <text
-            x="60"
-            y={cy + 9}
-            textAnchor="middle"
-            fill="#0F1F3D"
-            fontSize="26"
-            fontWeight="700"
-            fontFamily="Gowun Batang, SUIT Variable, serif"
-          >
-            {mono}
-          </text>
-        </svg>
-      </div>
-    );
-  }
-
-  // Dedicated slightly-portrait (11:12) tarot emblem card for Kibo frames
-  if (type === 'kibo') {
-    return (
-      <div
-        className="relative w-full h-full flex items-center justify-center overflow-hidden"
-        style={{
-          background: `radial-gradient(circle at 50% 42%, ${e1.color}68 0%, transparent 64%), linear-gradient(155deg, #0E2759 0%, ${e1.deep} 56%, ${e2 ? e2.deep : '#1D4F9E'} 100%)`,
-        }}
-        aria-hidden="true"
-      >
-        <svg viewBox="0 0 240 262" preserveAspectRatio="xMidYMid slice" className="w-full h-full block">
-          <rect
-            x="10"
-            y="10"
-            width="220"
-            height="242"
-            rx="12"
-            fill="none"
-            stroke="#F4DA8E"
-            strokeOpacity="0.44"
-            strokeWidth="1.1"
-          />
-          <path
-            d="M18 32 L18 18 L32 18 M222 32 L222 18 L208 18 M18 230 L18 244 L32 244 M222 230 L222 244 L208 244"
-            stroke="#F8E4A6"
-            strokeOpacity="0.82"
-            strokeWidth="1.4"
-            fill="none"
-          />
-          <path d="M40 50 L42 56 L48 58 L42 60 L40 66 L38 60 L32 58 L38 56 Z" fill="#FFF3C4" fillOpacity="0.68" />
-          <path d="M200 46 L201.6 51.4 L207 53 L201.6 54.6 L200 60 L198.4 54.6 L193 53 L198.4 51.4 Z" fill="#FFFFFF" fillOpacity="0.58" />
-
-          <text
-            x="24"
-            y="230"
-            fill="#FFFFFF"
-            fillOpacity="0.18"
-            fontSize="38"
-            fontWeight="700"
-            fontFamily="Gowun Batang, serif"
-          >
-            {e1.hanja}
-          </text>
-          {e2 && (
-            <text
-              x="216"
-              y="230"
-              textAnchor="end"
-              fill="#F8E4A6"
-              fillOpacity="0.22"
-              fontSize="30"
-              fontWeight="700"
-              fontFamily="Gowun Batang, serif"
-            >
-              {e2.hanja}
-            </text>
-          )}
-
-          <g transform="translate(120, 130)">
-            <circle r="76" fill="none" stroke="#FFFFFF" strokeOpacity="0.26" strokeWidth="1.1" />
-            <circle
-              r="62"
-              fill="none"
-              stroke="#F6DC8C"
-              strokeOpacity="0.64"
-              strokeWidth="1.2"
-              strokeDasharray="4 4"
-            />
-            <line x1="-86" y1="0" x2="86" y2="0" stroke="#F6DC8C" strokeOpacity="0.28" strokeWidth="1" />
-            <line x1="0" y1="-86" x2="0" y2="86" stroke="#F6DC8C" strokeOpacity="0.28" strokeWidth="1" />
-            <path
-              d="M0 -72 L5 -54 L-5 -54 Z M0 72 L5 54 L-5 54 Z M-72 0 L-54 -5 L-54 5 Z M72 0 L54 -5 L54 5 Z"
-              fill="#F6DC8C"
-              fillOpacity="0.86"
-            />
-            <polygon
-              points="0,-54 54,0 0,54 -54,0"
-              fill="#FFFFFF"
-              fillOpacity="0.97"
-              stroke="#D6A94B"
-              strokeWidth="2"
-            />
-            <polygon
-              points="0,-46 46,0 0,46 -46,0"
-              fill="none"
-              stroke={e1.color}
-              strokeOpacity="0.4"
-              strokeWidth="1"
-            />
-            <text
-              x="0"
-              y={showSubtitle ? 4 : 11}
-              textAnchor="middle"
-              fill="#0F1F3D"
-              fontSize="30"
-              fontWeight="700"
-              fontFamily="Gowun Batang, SUIT Variable, serif"
-            >
-              {mono}
-            </text>
-            {showSubtitle && (
-              <text
-                x="0"
-                y="24"
-                textAnchor="middle"
-                fill={e1.deep}
-                fontSize="10.5"
-                fontWeight="700"
-                fontFamily="Pretendard Variable, sans-serif"
-              >
-                {item.name.slice(0, 9)}
-              </text>
-            )}
-          </g>
-        </svg>
-      </div>
-    );
-  }
-
-  const centerY = isStage ? 74 : 100;
+  const showFullSubtitle = variant === 'card' && !hideSubtitle;
 
   return (
     <div
-      className="relative w-full h-full flex items-center justify-center overflow-hidden"
+      className="relative w-full h-full overflow-hidden flex items-center justify-center select-none"
       style={{
-        background: `radial-gradient(circle at 50% ${isStage ? '32%' : '42%'}, ${e1.color}68 0%, transparent 62%), linear-gradient(150deg, #0E2759 0%, ${e1.deep} 54%, ${e2 ? e2.deep : '#1D4F9E'} 100%)`,
+        background: m2
+          ? `radial-gradient(circle at 28% 24%, ${m1.accentBg} 0%, #1C171A 54%, ${m2.accentBg} 100%)`
+          : `radial-gradient(circle at 50% 30%, ${m1.accentBg} 0%, #1E181B 60%, #151113 100%)`,
       }}
-      aria-hidden="true"
     >
       <svg
-        viewBox="0 0 320 200"
+        viewBox="0 0 200 180"
+        className="w-full h-full"
         preserveAspectRatio="xMidYMid meet"
-        className="w-full h-full block"
+        aria-hidden="true"
       >
-        {/* Gilded RPG Tarot Inner Frame */}
-        <rect
-          x="10"
-          y="10"
-          width="300"
-          height="180"
-          rx="10"
+        <defs>
+          <radialGradient id={`subGlow-${type}-${item.name}`} cx="50%" cy="44%" r="54%">
+            <stop offset="0%" stopColor={m1.deep} stopOpacity="0.28" />
+            <stop offset="64%" stopColor="#F4C474" stopOpacity="0.08" />
+            <stop offset="100%" stopColor={m1.color} stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="200" height="180" fill={`url(#subGlow-${type}-${item.name})`} />
+
+        {/* Soft Modern Halo Ring */}
+        <circle
+          cx="100"
+          cy="86"
+          r="52"
           fill="none"
-          stroke="#F4DA8E"
-          strokeOpacity="0.44"
+          stroke={m1.deep}
+          strokeOpacity="0.28"
           strokeWidth="1.1"
         />
-        <path
-          d="M18 30 L18 18 L30 18 M302 30 L302 18 L290 18 M18 170 L18 182 L30 182 M302 170 L302 182 L290 182"
-          stroke="#F8E4A6"
-          strokeOpacity="0.8"
+        <circle
+          cx="100"
+          cy="86"
+          r="42"
+          fill="#191417"
+          fillOpacity="0.82"
+          stroke={m1.deep}
+          strokeOpacity="0.58"
           strokeWidth="1.4"
-          fill="none"
         />
 
-        {/* Twinkle Starlight Accents */}
-        <path d="M44 46 L46 52 L52 54 L46 56 L44 62 L42 56 L36 54 L42 52 Z" fill="#FFF3C4" fillOpacity="0.68" />
-        <path d="M276 42 L277.6 47.4 L283 49 L277.6 50.6 L276 56 L274.4 50.6 L269 49 L274.4 47.4 Z" fill="#FFFFFF" fillOpacity="0.58" />
-
-        {/* Elemental Hanja Crest Watermarks */}
-        <text
-          x="26"
-          y={isStage ? 124 : 174}
-          fill="#FFFFFF"
-          fillOpacity="0.18"
-          fontSize="38"
-          fontWeight="700"
-          fontFamily="Gowun Batang, serif"
-        >
-          {e1.hanja}
-        </text>
-        {e2 && (
-          <text
-            x="294"
-            y={isStage ? 124 : 174}
-            textAnchor="end"
-            fill="#F8E4A6"
-            fillOpacity="0.22"
-            fontSize="30"
-            fontWeight="700"
-            fontFamily="Gowun Batang, serif"
-          >
-            {e2.hanja}
-          </text>
+        {/* Cute 4-Point Subculture Star Sparkles */}
+        {!isThumb && (
+          <>
+            <path
+              d="M148 36C148.9 41.2 151.8 44.1 157 45C151.8 45.9 148.9 48.8 148 54C147.1 48.8 144.2 45.9 139 45C144.2 44.1 147.1 41.2 148 36Z"
+              fill="#F4C474"
+              fillOpacity="0.62"
+            />
+            <circle cx="54" cy="48" r="2.2" fill={m1.deep} fillOpacity="0.52" />
+            <circle cx="152" cy="130" r="2" fill={m2 ? m2.deep : '#F2917D'} fillOpacity="0.46" />
+          </>
         )}
 
-        {/* Luminous Astral Magic Circle + Heraldic Diamond Shield */}
-        <g transform={`translate(160, ${centerY})`}>
-          <circle r="76" fill="none" stroke="#FFFFFF" strokeOpacity="0.26" strokeWidth="1.1" />
-          <circle
-            r="62"
-            fill="none"
-            stroke="#F6DC8C"
-            strokeOpacity="0.64"
-            strokeWidth="1.2"
-            strokeDasharray="4 4"
-          />
-          <line x1="-88" y1="0" x2="88" y2="0" stroke="#F6DC8C" strokeOpacity="0.28" strokeWidth="1" />
-          <line x1="0" y1="-82" x2="0" y2="82" stroke="#F6DC8C" strokeOpacity="0.28" strokeWidth="1" />
+        {/* Crisp Modern Sans Initials */}
+        <text
+          x="100"
+          y={showFullSubtitle ? '87' : '94'}
+          textAnchor="middle"
+          fill="#FAF4EE"
+          fontSize={isThumb ? '29' : '26'}
+          fontWeight="800"
+          fontFamily="var(--font-sans), sans-serif"
+        >
+          {shortName}
+        </text>
 
-          {/* Outer Gold Star Points */}
-          <path
-            d="M0 -72 L5 -54 L-5 -54 Z M0 72 L5 54 L-5 54 Z M-72 0 L-54 -5 L-54 5 Z M72 0 L54 -5 L54 5 Z"
-            fill="#F6DC8C"
-            fillOpacity="0.86"
-          />
-
-          {/* Pearl-Ivory Emblem Diamond */}
-          <polygon
-            points="0,-54 54,0 0,54 -54,0"
-            fill="#FFFFFF"
-            fillOpacity="0.97"
-            stroke="#D6A94B"
-            strokeWidth="2"
-          />
-          <polygon
-            points="0,-46 46,0 0,46 -46,0"
-            fill="none"
-            stroke={e1.color}
-            strokeOpacity="0.4"
-            strokeWidth="1"
-          />
-
+        {showFullSubtitle && (
           <text
-            x="0"
-            y={showSubtitle ? 5 : 12}
+            x="100"
+            y="108"
             textAnchor="middle"
-            fill="#0F1F3D"
-            fontSize={isStage ? 33 : 31}
+            fill={m1.deep}
+            fontSize="10.5"
             fontWeight="700"
-            fontFamily="Gowun Batang, SUIT Variable, serif"
+            fontFamily="var(--font-sans), sans-serif"
           >
-            {mono}
+            {item.name}
           </text>
-
-          {showSubtitle && (
-            <text
-              x="0"
-              y="26"
-              textAnchor="middle"
-              fill={e1.deep}
-              fontSize="11"
-              fontWeight="700"
-              fontFamily="Pretendard Variable, sans-serif"
-            >
-              {item.name.slice(0, 10)}
-            </text>
-          )}
-        </g>
+        )}
       </svg>
     </div>
   );
