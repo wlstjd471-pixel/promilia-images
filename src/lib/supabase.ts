@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import type { NewsCategory, NewsPost, SiteContent } from '../types/promilia';
+import { matchIllustFilename } from '../utils/partyEngine';
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'wlstjd471@gmail.com';
 export const SUPABASE_MEDIA_BUCKET = 'promilia-media';
@@ -425,11 +426,10 @@ export async function fetchMediaAssetsOnce(): Promise<
       .returns<MediaAssetRow[]>();
 
     if (error) return { status: 'error', message: error.message };
-    if (!data || data.length === 0) return { status: 'empty' };
 
     const bannerMap: Record<string, string> = {};
     const imageMap: Record<string, string> = {};
-    data.forEach((row) => {
+    (data || []).forEach((row) => {
       const safeUrl = sanitizeHttpUrl(row.url);
       if (!row.asset_key || !safeUrl) return;
       if (row.kind === 'banner') {
@@ -438,6 +438,53 @@ export async function fetchMediaAssetsOnce(): Promise<
         imageMap[row.asset_key] = safeUrl;
       }
     });
+
+    // Fallback discovery: if admin uploaded image files directly in Supabase Storage bucket
+    // (root, chars/, kibos/, banners/) without creating media_assets rows, map them automatically.
+    const folders = ['', 'chars', 'kibos', 'banners'];
+    await Promise.all(
+      folders.map(async (folder) => {
+        try {
+          const { data: files, error: listErr } = await supabase.storage
+            .from(SUPABASE_MEDIA_BUCKET)
+            .list(folder, { limit: 300 });
+          if (listErr || !files) return;
+          for (const f of files) {
+            if (!f.name || f.name.endsWith('/') || !/\.(png|jpe?g|webp|gif|avif)$/i.test(f.name)) {
+              continue;
+            }
+            const fullPath = folder ? `${folder}/${f.name}` : f.name;
+            const { data: pub } = supabase.storage
+              .from(SUPABASE_MEDIA_BUCKET)
+              .getPublicUrl(fullPath);
+            const safeUrl = sanitizeHttpUrl(pub?.publicUrl || '');
+            if (!safeUrl) continue;
+
+            const nfcName = f.name.normalize('NFC');
+            const bannerMatch = nfcName.match(/(?:배경|배너|banner)[_\-\s:]*0?([1-5])/i);
+            if (folder === 'banners' || bannerMatch) {
+              if (bannerMatch) {
+                const bKey = `banner:${Number(bannerMatch[1])}`;
+                if (!bannerMap[bKey]) bannerMap[bKey] = safeUrl;
+              }
+              continue;
+            }
+
+            const matched = matchIllustFilename(nfcName);
+            if (matched && !imageMap[matched.assetKey]) {
+              imageMap[matched.assetKey] = safeUrl;
+            }
+          }
+        } catch {
+          // Ignore optional storage folder listing errors
+        }
+      })
+    );
+
+    if (Object.keys(bannerMap).length === 0 && Object.keys(imageMap).length === 0) {
+      return { status: 'empty' };
+    }
+
     return { status: 'ok', data: { bannerMap, imageMap } };
   } catch (err) {
     return { status: 'error', message: err instanceof Error ? err.message : String(err) };

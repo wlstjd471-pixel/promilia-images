@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   Cloud,
+  Copy,
   Database,
   Download,
   ExternalLink,
@@ -35,6 +36,7 @@ import {
   type AdminUser,
   BOOTSTRAPPED_ADMIN_EMAIL,
   type MediaAssetBatchItem,
+  compressImageToWebpBlob,
   deleteNewsPostFromCloud,
   isSupabaseConfigured,
   saveMediaAssetUrlToCloud,
@@ -144,9 +146,25 @@ export function AdminStudioModal({
   onNotify,
 }: AdminStudioModalProps) {
   const [tab, setTab] = useState<AdminStudioTab>(initialTab);
+  const [localPreview, setLocalPreview] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [loginEmail, setLoginEmail] = useState(BOOTSTRAPPED_ADMIN_EMAIL);
   const [loginPassword, setLoginPassword] = useState('');
+
+  const copyText = (text: string, label: string) => {
+    navigator.clipboard
+      ?.writeText(text)
+      .then(() => onNotify(`${label}을(를) 복사했습니다.`, 'success'))
+      .catch(() => onNotify(`직접 복사해 주세요: ${text}`, 'info'));
+  };
+
+  const blobToDataUrl = (blob: Blob): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('미리보기 이미지 변환에 실패했습니다.'));
+      reader.readAsDataURL(blob);
+    });
 
   // Tab 1: Homepage Live CMS draft
   const [siteDraft, setSiteDraft] = useState<SiteContent>(siteContent);
@@ -380,13 +398,24 @@ export function AdminStudioModal({
   ): Promise<boolean> => {
     const key = media.banners[idx]?.key || `banner:${idx + 1}`;
     try {
-      const publicUrl = await uploadMediaFileToSupabase(key, 'banner', file);
+      let publicUrl: string;
+      if (!isSupabaseConfigured && localPreview) {
+        const encoded = await compressImageToWebpBlob(file, 1080, 0.78);
+        publicUrl = await blobToDataUrl(encoded.blob);
+      } else {
+        publicUrl = await uploadMediaFileToSupabase(key, 'banner', file);
+      }
       onUpdateMediaLocal((prev) => ({
         ...prev,
         banners: prev.banners.map((b, i) => (i === idx ? { ...b, url: publicUrl } : b)),
       }));
       if (!silentSuccess) {
-        onNotify(`배너 ${idx + 1}이(가) Supabase 스토리지에 업로드되었습니다.`, 'success');
+        onNotify(
+          !isSupabaseConfigured && localPreview
+            ? `배너 ${idx + 1}이(가) 내 PC 미리보기에 적용되었습니다.`
+            : `배너 ${idx + 1}이(가) Supabase 스토리지에 업로드되었습니다.`,
+          'success'
+        );
       }
       return true;
     } catch (err) {
@@ -433,13 +462,24 @@ export function AdminStudioModal({
     silentSuccess = false
   ): Promise<boolean> => {
     try {
-      const publicUrl = await uploadMediaFileToSupabase(key, kind, file);
+      let publicUrl: string;
+      if (!isSupabaseConfigured && localPreview) {
+        const encoded = await compressImageToWebpBlob(file, 480, 0.8);
+        publicUrl = await blobToDataUrl(encoded.blob);
+      } else {
+        publicUrl = await uploadMediaFileToSupabase(key, kind, file);
+      }
       onUpdateMediaLocal((prev) => ({
         ...prev,
         images: { ...prev.images, [key]: publicUrl },
       }));
       if (!silentSuccess) {
-        onNotify('일러스트가 Supabase 스토리지에 업로드되었습니다.', 'success');
+        onNotify(
+          !isSupabaseConfigured && localPreview
+            ? '일러스트가 내 PC 미리보기에 적용되었습니다.'
+            : '일러스트가 Supabase 스토리지에 업로드되었습니다.',
+          'success'
+        );
       }
       return true;
     } catch (err) {
@@ -712,8 +752,8 @@ export function AdminStudioModal({
     .filter((x) => !q || x.item.name.toLowerCase().includes(q) || x.key.toLowerCase().includes(q))
     .slice(0, 80);
 
-  // Gate: Require verified Supabase Admin Login
-  if (!isAdmin) {
+  // Gate: Require verified Supabase Admin Login (or local preview when Supabase env vars are not yet connected)
+  if (!isAdmin && !(localPreview && !isSupabaseConfigured)) {
     return (
       <div
         className="fixed inset-0 z-50 bg-[#0B0907]/82 backdrop-blur-md flex items-center justify-center p-4"
@@ -725,13 +765,13 @@ export function AdminStudioModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby="admin-gate-title"
-          className="w-full max-w-md rounded-2xl bg-[#181411] border border-[#DEBD8A]/25 shadow-2xl overflow-hidden"
+          className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-[#181411] border border-[#DEBD8A]/25 shadow-2xl"
         >
           <div className="px-5 py-3.5 bg-[#13100D] border-b border-[#DEBD8A]/14 text-[#F7F1E8] flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#E5B969]" />
               <h2 id="admin-gate-title" className="text-sm font-extrabold text-[#F7F1E8]">
-                Supabase 관리자 스튜디오 로그인
+                {!isSupabaseConfigured ? '관리자 연결 안내 (딱 3단계)' : 'Supabase 관리자 스튜디오 로그인'}
               </h2>
             </div>
             <button
@@ -746,45 +786,95 @@ export function AdminStudioModal({
 
           <div className="p-5 space-y-4">
             {!isSupabaseConfigured ? (
-              <div className="space-y-3 text-xs text-[#CFC0AE] leading-relaxed">
-                <div className="rounded-xl bg-[#221A11] border border-[#E5B969]/32 p-3.5 text-[#EFE3CE] space-y-1.5">
-                  <div className="font-extrabold inline-flex items-center gap-1.5 text-[#E5B969]">
+              <div className="space-y-3.5 text-xs text-[#D6C9BA] leading-relaxed">
+                <div className="rounded-xl bg-[#221A11] border border-[#E5B969]/32 p-3.5 text-[#EFE3CE] space-y-1">
+                  <div className="font-extrabold inline-flex items-center gap-1.5 text-[#F4C474]">
                     <Database className="w-4 h-4 shrink-0" />
-                    Supabase 프로젝트 연결 대기 중
+                    현재 사이트와 Supabase가 아직 연결되지 않았습니다
                   </div>
-                  <p>
-                    코드 전환이 완료되었습니다. Netlify 환경변수에 Supabase 공개 키 2개를 등록하면
-                    무료 DB·이미지 스토리지·관리자 로그인이 즉시 활성화됩니다.
+                  <p className="text-[#D6C9BA]">
+                    아래 3단계만 한 번 완료하면 이 창에 <strong className="text-[#FAF4EE]">이메일·비밀번호 로그인 화면</strong>이 뜨고,
+                    배너·캐릭터 이미지를 올리면 모든 방문자에게 바로 보입니다.
                   </p>
                 </div>
-                <ol className="list-decimal list-inside space-y-1.5">
-                  <li>
-                    <strong className="text-[#F7F1E8]">Supabase</strong> 무료 프로젝트 생성 후 SQL Editor에서{' '}
-                    <span className="font-mono font-bold text-[#E5B969]">supabase/schema.sql</span>{' '}
-                    실행
-                  </li>
-                  <li>
-                    <strong className="text-[#F7F1E8]">Authentication → Users</strong>에서 관리자 계정(
-                    <span className="font-mono text-[#F5DC9C]">{BOOTSTRAPPED_ADMIN_EMAIL}</span>) 생성
-                  </li>
-                  <li>
-                    <strong className="text-[#F7F1E8]">Netlify → Environment variables</strong>에{' '}
-                    <span className="font-mono font-bold text-[#E5B969]">VITE_SUPABASE_URL</span>,{' '}
-                    <span className="font-mono font-bold text-[#E5B969]">
-                      VITE_SUPABASE_ANON_KEY
-                    </span>{' '}
-                    등록 후 재배포
-                  </li>
-                </ol>
-                <a
-                  href="https://supabase.com/dashboard"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full h-10 rounded-lg bg-[#E5B969] hover:bg-[#F1CA7E] text-[#14100C] text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
-                >
-                  Supabase 대시보드 열기
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+
+                <div className="space-y-2.5">
+                  <div className="rounded-xl bg-[#141112] border border-[#F4D6B2]/14 p-3 space-y-1">
+                    <div className="font-extrabold text-[#F4C474]">1단계 · Supabase에서 주소와 키 2개 복사하기</div>
+                    <p>
+                      Supabase 프로젝트 화면 왼쪽 맨 아래 톱니바퀴(<strong>Project Settings</strong>) 클릭 →
+                      <strong> Data API</strong>의 <strong>Project URL</strong> 복사 + <strong>API Keys</strong>의 <strong>anon public</strong>(또는 Publishable) 키 복사
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl bg-[#141112] border border-[#F4D6B2]/14 p-3 space-y-2">
+                    <div className="font-extrabold text-[#F4C474]">2단계 · Netlify 환경변수에 그대로 붙여넣기</div>
+                    <p>
+                      Netlify 사이트 → 왼쪽 <strong>Site configuration</strong> → <strong>Environment variables</strong> → <strong>Add a variable</strong>에서 아래 이름 2개에 각각 붙여넣기:
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => copyText('VITE_SUPABASE_URL', 'VITE_SUPABASE_URL')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#241E21] hover:bg-[#31282C] border border-[#F4C474]/30 font-mono text-[11px] font-bold text-[#FFE4AD] cursor-pointer"
+                      >
+                        <Copy className="w-3 h-3" />
+                        VITE_SUPABASE_URL
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => copyText('VITE_SUPABASE_ANON_KEY', 'VITE_SUPABASE_ANON_KEY')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#241E21] hover:bg-[#31282C] border border-[#F4C474]/30 font-mono text-[11px] font-bold text-[#FFE4AD] cursor-pointer"
+                      >
+                        <Copy className="w-3 h-3" />
+                        VITE_SUPABASE_ANON_KEY
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl bg-[#141112] border border-[#F4D6B2]/14 p-3 space-y-1">
+                    <div className="font-extrabold text-[#F4C474]">3단계 · Netlify 재배포 (필수!)</div>
+                    <p>
+                      Netlify 왼쪽 <strong>Deploys</strong> → 오른쪽 <strong>Trigger deploy</strong> → <strong>Deploy site</strong> 클릭 (약 1분 후 완료).
+                      그 다음 새로고침 후 하단 <strong>관리자</strong>를 누르면 로그인 창이 열립니다!
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  <a
+                    href="https://supabase.com/dashboard"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="h-10 rounded-lg bg-[#E5B969] hover:bg-[#F1CA7E] text-[#14100C] text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
+                  >
+                    1. Supabase 열기
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                  <a
+                    href="https://app.netlify.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="h-10 rounded-lg bg-[#241E21] hover:bg-[#31282C] border border-[#F4C474]/30 text-[#FAF4EE] text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
+                  >
+                    2. Netlify 열기
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+
+                <div className="pt-2 border-t border-[#DEBD8A]/14">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLocalPreview(true);
+                      setTab('media');
+                      onNotify('내 PC 임시 미리보기 모드로 열었습니다. (다른 방문자 반영은 Netlify 연결 후 가능합니다)', 'info');
+                    }}
+                    className="w-full h-9 rounded-lg border border-[#F4D6B2]/20 bg-[#1B1618] hover:bg-[#262023] text-[#E8DDD0] text-xs font-bold cursor-pointer"
+                  >
+                    먼저 내 PC에서만 배너·캐릭터 이미지 테스트해보기 →
+                  </button>
+                </div>
               </div>
             ) : authUser ? (
               <div className="rounded-xl bg-[#2B1F14] border border-[#D98E45]/40 p-3.5 text-xs text-[#F5D6B2] space-y-2">
@@ -890,9 +980,15 @@ export function AdminStudioModal({
           <div className="min-w-0">
             <div className="flex items-center gap-2 font-mono text-[11px] font-semibold text-[#E5B969]">
               <span>ADMIN CMS STUDIO</span>
-              <span className="inline-flex items-center gap-1 text-[#8CC49E]">
-                <Cloud className="w-3 h-3" /> Supabase DB + Storage CDN 연동됨
-              </span>
+              {!isSupabaseConfigured ? (
+                <span className="inline-flex items-center gap-1 text-[#F4C474]">
+                  내 PC 미리보기 전용 (Netlify 연결 전)
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-[#8CC49E]">
+                  <Cloud className="w-3 h-3" /> Supabase DB + Storage CDN 연동됨
+                </span>
+              )}
             </div>
             <h2 id="admin-studio-title" className="text-base font-extrabold text-[#F7F1E8] mt-0.5 truncate">
               홈페이지 편집 · 최근 소식 · 미디어 스튜디오
@@ -900,23 +996,35 @@ export function AdminStudioModal({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={onForceCloudRefresh}
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#221C17] hover:bg-[#2E261E] border border-[#DEBD8A]/18 text-xs font-semibold text-[#E6DBD0] cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              클라우드 새로고침
-            </button>
-            <span className="hidden md:inline text-xs text-[#9E8D7B]">{authUser?.email}</span>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#221C17] hover:bg-[#2E261E] border border-[#DEBD8A]/18 text-xs font-semibold text-[#F5EFE6] cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              로그아웃
-            </button>
+            {isSupabaseConfigured ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onForceCloudRefresh}
+                  className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#221C17] hover:bg-[#2E261E] border border-[#DEBD8A]/18 text-xs font-semibold text-[#E6DBD0] cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  클라우드 새로고침
+                </button>
+                <span className="hidden md:inline text-xs text-[#9E8D7B]">{authUser?.email}</span>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#221C17] hover:bg-[#2E261E] border border-[#DEBD8A]/18 text-xs font-semibold text-[#F5EFE6] cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  로그아웃
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setLocalPreview(false)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#2A2014] hover:bg-[#3A2B1A] border border-[#E5B969]/35 text-xs font-bold text-[#F5DC9C] cursor-pointer"
+              >
+                연결 안내 다시 보기
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}
